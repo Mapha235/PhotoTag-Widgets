@@ -4,4 +4,5 @@
 logs/
 misc/
 *.log
-.vscode
+.vscode/
+.agents/
