@@ -89,7 +89,9 @@ export function renderCalibrationOrImage(ctx, state) {
   const zoom = parseFloat(document.getElementById("imgZoom").value) || 1;
   const rotDeg = parseFloat(document.getElementById("imgRot").value) || 0;
   const rotRad = (rotDeg * Math.PI) / 180;
-  const caption = document.getElementById("imgCaption").value.trim();
+  const rawCaption = document.getElementById("imgCaption").value.replace(/\r/g, "");
+  const captionLines = rawCaption.split("\n");
+  const hasCaption = captionLines.some((l) => l.trim().length > 0);
   const textStyle = document.getElementById("imgTextStyle").value;
   const bgStyle = document.getElementById("imgBgStyle").value;
   const textSize = parseInt(document.getElementById("imgTextSize").value, 10) || 16;
@@ -120,7 +122,11 @@ export function renderCalibrationOrImage(ctx, state) {
   ctx.filter = "none";
 
   state.lastTextBox = null;
-  if (caption) {
+  if (hasCaption) {
+    // Trim leading/trailing completely empty lines while keeping intentional blank lines between text
+    while (captionLines.length > 0 && captionLines[0].trim() === "") captionLines.shift();
+    while (captionLines.length > 0 && captionLines[captionLines.length - 1].trim() === "") captionLines.pop();
+
     const TEXT_MAP = {
       "black-outline":  { fg: DRAW.BLACK,  stroke: DRAW.WHITE },
       "white-outline":  { fg: DRAW.WHITE,  stroke: DRAW.BLACK },
@@ -145,10 +151,23 @@ export function renderCalibrationOrImage(ctx, state) {
     const ts = TEXT_MAP[textStyle] || TEXT_MAP["black-outline"];
     const bs = BG_MAP[bgStyle] || BG_MAP["transparent"];
     const posPreset = document.getElementById("imgTextPos").value;
-    const px = fitText(ctx, caption, 188, textSize, 9, "900");
+
+    let px = textSize;
+    for (const line of captionLines) {
+      if (line.trim().length > 0) {
+        px = Math.min(px, fitText(ctx, line, 188, textSize, 9, "900"));
+      }
+    }
     ctx.font = `900 ${px}px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif`;
-    const textW = Math.ceil(ctx.measureText(caption).width);
-    const boxH = Math.max(22, px + 10);
+
+    let maxLineW = 0;
+    for (const line of captionLines) {
+      maxLineW = Math.max(maxLineW, ctx.measureText(line).width);
+    }
+    const textW = Math.ceil(maxLineW);
+    const lineH = Math.round(px * 1.2);
+    const totalTextH = captionLines.length * lineH;
+    const boxH = Math.max(22, totalTextH + 10);
 
     let drawY = state.imgTextY;
     if (bs.fullWidth) {
@@ -171,14 +190,20 @@ export function renderCalibrationOrImage(ctx, state) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const textDrawX = bs.fullWidth && posPreset !== "custom" ? 100 : state.imgTextX;
-    if (ts.stroke) {
-      ctx.lineWidth = 3;
-      ctx.lineJoin = "round";
-      ctx.strokeStyle = ts.stroke;
-      ctx.strokeText(caption, textDrawX, drawY + 1);
-    }
-    ctx.fillStyle = ts.fg;
-    ctx.fillText(caption, textDrawX, drawY + 1);
+    const firstLineY = drawY - totalTextH / 2 + lineH / 2 + 1;
+
+    captionLines.forEach((line, i) => {
+      if (!line) return;
+      const ly = firstLineY + i * lineH;
+      if (ts.stroke) {
+        ctx.lineWidth = 3;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = ts.stroke;
+        ctx.strokeText(line, textDrawX, ly);
+      }
+      ctx.fillStyle = ts.fg;
+      ctx.fillText(line, textDrawX, ly);
+    });
   }
   return useDither;
 }
