@@ -52,6 +52,19 @@
         <div class="stat-chip"><span class="swatch" style="background:#eb1a1a"></span><span id="pctRed">0%</span></div>
       </div>
 
+      <div class="slot-picker-wrap">
+        <div class="range-header" style="font-size:0.75rem; font-weight:600; color:var(--muted); margin-bottom:4px;">
+          <span>Target PhotoTag Slot (Saved on Upload)</span>
+        </div>
+        <div class="slot-picker-row">
+          <select id="slotIndex">
+            <option value="1">Slot 1 — Main Photo Screen</option>
+            <option value="2">Slot 2 — Secondary Card Screen</option>
+          </select>
+          <button type="button" id="restoreSlotBtn" class="btn-mini" title="Restore the last uploaded state for this slot">Restore</button>
+        </div>
+      </div>
+
       <div class="progress-wrap" id="progressWrap">
         <div class="progress-track">
           <div class="progress-bar" id="progressBar"></div>
@@ -67,7 +80,7 @@
           <span>1. Wake Tag &amp; Connect BLE</span>
         </button>
         <button id="uploadBtn" class="btn-primary" type="button">
-          <span>2. Push Widget to E-Ink</span>
+          <span>2. Upload Widget to E-Ink</span>
         </button>
         <div class="actions-pair">
           <button id="copyUrlBtn" class="btn-secondary" type="button">Copy Shortcut URL</button>
@@ -166,7 +179,7 @@
               </label>
             </div>
             <label>Main Headline (1–2 lines)
-              <input type="text" id="stHeadline" value="DEEP FOCUS" maxlength="22" />
+              <input type="text" id="stHeadline" value="DEEP FOCUS" maxlength="24" />
             </label>
             <label>Subtitle / Context
               <input type="text" id="stSub" value="Heads down coding" maxlength="26" />
@@ -195,7 +208,7 @@
             <div class="field-grid" style="margin-top:8px;">
               <div class="row-2">
                 <label>Top Banner
-                  <input type="text" id="qrHeader" value="IF FOUND • SCAN ME" maxlength="20" />
+                  <input type="text" id="qrHeader" value="IF FOUND • SCAN ME" maxlength="30" />
                 </label>
                 <label>Banner Color
                   <select id="qrTheme">
@@ -209,7 +222,7 @@
                 <textarea id="qrPayload" rows="2" maxlength="130">tel:+4915100000000</textarea>
               </label>
               <label>Bottom Caption
-                <input type="text" id="qrFooter" value="CALL OWNER • THANK YOU" maxlength="24" />
+                <input type="text" id="qrFooter" value="CALL OWNER • THANK YOU" maxlength="30" />
               </label>
               <p class="hint" id="qrInfoHint">QR Encoder: Version 2 (25×25), integer pixel-aligned modules.</p>
             </div>
@@ -225,7 +238,7 @@
             <div class="field-grid" style="margin-top:8px;">
               <div class="row-2">
                 <label>Top Banner
-                  <input type="text" id="iceTextHeader" value="✚ EMERGENCY • ICE" maxlength="20" />
+                  <input type="text" id="iceTextHeader" value="✚ EMERGENCY • ICE" maxlength="24" />
                 </label>
                 <label>Card Theme
                   <select id="iceTextTheme">
@@ -275,6 +288,19 @@
               <label>Choose Image File
                 <input type="file" id="imgFileInput" accept="image/*" />
               </label>
+
+              <div>
+                <div class="range-header" style="font-size:0.75rem; font-weight:600; color:var(--muted); margin-bottom:4px;">
+                  <span>Saved Photo Profiles</span>
+                </div>
+                <div class="profile-bar">
+                  <select id="photoProfileSelect">
+                    <option value="">— No saved profiles —</option>
+                  </select>
+                  <button type="button" id="savePhotoProfileBtn" class="btn-mini" title="Save current photo &amp; layout as a profile">Save</button>
+                  <button type="button" id="deletePhotoProfileBtn" class="btn-mini" title="Delete selected profile">Del</button>
+                </div>
+              </div>
               <div class="row-2">
                 <label>Crop / Fit
                   <select id="imgFit">
@@ -381,17 +407,11 @@
         </div>
       </section>
 
-      <!-- Target Display Slot & BLE Protocol Settings -->
-      <details open>
-        <summary>PhotoTag Slot &amp; BLE Transfer Options</summary>
+      <!-- BLE Protocol Settings -->
+      <details>
+        <summary>BLE Transfer Options &amp; Saved Data</summary>
         <div class="details-body">
           <div class="row-2">
-            <label>Target Tag Slot
-              <select id="slotIndex">
-                <option value="1">Slot 1 — Main Photo Screen (Default)</option>
-                <option value="2">Slot 2 — Secondary Card Screen</option>
-              </select>
-            </label>
             <label>BLE Payload Chunk Size
               <select id="chunkSize">
                 <option value="200">200 Bytes / pkt (50 pkts — Official Default)</option>
@@ -399,8 +419,6 @@
                 <option value="120">120 Bytes / pkt (84 pkts — Low MTU Fallback)</option>
               </select>
             </label>
-          </div>
-          <div class="row-2">
             <label>GATT Write Method
               <select id="writeMode">
                 <option value="auto">Auto (Prefer Write Without Response)</option>
@@ -408,17 +426,20 @@
                 <option value="resp">Force Write With Response (0x12)</option>
               </select>
             </label>
+          </div>
+          <div class="row-2" style="align-items:center;">
             <label class="checkbox-inline ble-inline">
               <input type="checkbox" id="acceptAllBle" />
               <span>Show all BLE devices in picker</span>
             </label>
+            <button id="resetSavedDataBtn" class="btn-secondary" type="button">Reset Saved Data</button>
           </div>
         </div>
       </details>
 
-      <!-- iPhone 11 Pro / Bluefy & Apple Shortcuts Guide -->
+      <!-- iPhone  / Bluefy & Apple Shortcuts Guide -->
       <details>
-        <summary>iPhone 11 Pro Setup (Bluefy + Apple Shortcuts)</summary>
+        <summary>iPhone Setup (Bluefy + Apple Shortcuts)</summary>
         <div class="details-body">
           <p><strong>1. Keep Find My Intact:</strong> Pair the PhotoTag in <strong>Apple Find My</strong> first. Never
             run firmware OTA updates in the official app (keep <code>P30-v0.2.1</code> unencrypted BLE).</p>

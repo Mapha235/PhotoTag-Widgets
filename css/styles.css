@@ -251,6 +251,24 @@
       width: 100%;
     }
 
+    .slot-picker-wrap {
+      width: 100%;
+    }
+
+    .slot-picker-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .profile-bar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 6px;
+      align-items: center;
+    }
+
     .stat-chip {
       background: var(--panel-alt);
       border: 1px solid var(--border);
