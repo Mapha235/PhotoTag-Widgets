@@ -1,0 +1,6 @@
+# Exclude proprietary APK and raw Bluetooth HCI captures from version control / GitHub Pages
+*.apk
+*.dex
+logs/
+misc/
+*.log

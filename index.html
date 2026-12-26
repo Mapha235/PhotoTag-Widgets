@@ -1,0 +1,2344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#111318" />
+  <title>PhotoTag Studio — 4-Color E-Ink Widgets</title>
+  <style>
+    :root {
+      --bg: #0f1116;
+      --panel: #181b23;
+      --panel-alt: #202430;
+      --border: #2c3242;
+      --text: #f3f4f8;
+      --muted: #9aa3b8;
+      --accent: #facc15;
+      --accent-red: #ef4444;
+      --ok: #22c55e;
+      --eink-black: #000000;
+      --eink-white: #f5f5f5;
+      --eink-yellow: #faf033;
+      --eink-red: #eb1a1a;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 40px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      background: rgba(24, 27, 35, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-swatches {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-swatches span:nth-child(1) { background: #000000; }
+    .brand-swatches span:nth-child(2) { background: #f5f5f5; }
+    .brand-swatches span:nth-child(3) { background: #faf033; }
+    .brand-swatches span:nth-child(4) { background: #eb1a1a; }
+
+    .brand h1 {
+      font-size: 1.02rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand small {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill.connected {
+      color: #dcfce7;
+      background: rgba(34, 197, 94, 0.16);
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+
+    .pill.warn {
+      color: #fef08a;
+      background: rgba(250, 204, 21, 0.15);
+      border-color: rgba(250, 204, 21, 0.4);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+
+    .pill.connected .dot {
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+
+    main {
+      max-width: 960px;
+      margin: 18px auto;
+      padding: 0 14px;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 760px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .preview-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      position: sticky;
+      top: 76px;
+    }
+
+    @media (max-width: 760px) {
+      .preview-card {
+        position: static;
+      }
+    }
+
+    /* Hardware Tag Mockup */
+    .tag-hardware {
+      background: linear-gradient(145deg, #272b36, #16181f);
+      border: 2px solid #383e4e;
+      border-radius: 26px;
+      padding: 20px 18px 22px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+    }
+
+    .tag-hole {
+      width: 28px;
+      height: 8px;
+      border-radius: 99px;
+      background: var(--bg);
+      border: 1px solid #3a4052;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7);
+    }
+
+    .eink-bezel {
+      background: #0c0d10;
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid #303544;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85);
+    }
+
+    #previewCanvas {
+      width: 220px;
+      height: 220px;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      border-radius: 3px;
+      background: var(--eink-white);
+    }
+
+    .tag-footer-hw {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 0 6px;
+      font-size: 0.68rem;
+      color: #7d869c;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .hw-btn {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #3f4659, #1d2029);
+      border: 1px solid #4e566d;
+    }
+
+    .palette-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      width: 100%;
+    }
+
+    .stat-chip {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 6px;
+      font-size: 0.69rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      flex-shrink: 0;
+    }
+
+    .actions-stack {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    button {
+      appearance: none;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--text);
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #111318;
+    }
+
+    .btn-connect {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.82rem;
+      padding: 9px 12px;
+    }
+
+    .progress-wrap {
+      width: 100%;
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .progress-wrap.active {
+      display: flex;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--panel-alt);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #facc15, #22c55e);
+      transition: width 0.12s ease;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.73rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Controls Column */
+    .controls-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: var(--panel-alt);
+      padding: 5px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border-radius: 7px;
+    }
+
+    .tab-btn.active {
+      background: var(--panel);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .field-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 480px) {
+      .row-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    textarea,
+    select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-family: inherit;
+      outline: none;
+    }
+
+    input[type="text"]:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .task-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .task-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent-red);
+      cursor: pointer;
+    }
+
+    .prio-toggle {
+      padding: 7px 9px;
+      font-size: 0.75rem;
+      border-radius: 7px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .prio-toggle.hot {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: var(--accent-red);
+      color: #fca5a5;
+    }
+
+    .preset-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .preset-pill {
+      font-size: 0.73rem;
+      padding: 5px 10px;
+      border-radius: 99px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .preset-pill:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .tpl-pane {
+      display: none;
+    }
+
+    .tpl-pane.active {
+      display: block;
+    }
+
+    details {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+    }
+
+    summary {
+      font-size: 0.83rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+      user-select: none;
+    }
+
+    .details-body {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .checkbox-inline {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 0.8rem;
+    }
+
+    .log-box {
+      background: #090b0e;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.72rem;
+      color: #a3e635;
+      max-height: 180px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .hint {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      padding: 9px 16px;
+      border-radius: 99px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-swatches"><span></span><span></span><span></span><span></span></div>
+      <div>
+        <h1>PhotoTag Widget Studio</h1>
+        <small>200×200 4-Color E-Ink • Web Bluetooth</small>
+      </div>
+    </div>
+    <div class="status-bar">
+      <span id="bleStatusPill" class="pill"><span class="dot"></span> <span id="bleStatusText">Disconnected</span></span>
+      <span id="fwPill" class="pill" style="display:none;">FW: --</span>
+      <span id="batPill" class="pill" style="display:none;">🔋 --%</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left Column: Live 200x200 4-Color Preview & BLE Controls -->
+    <section class="card preview-card">
+      <div class="tag-hardware">
+        <div class="tag-hole"></div>
+        <div class="eink-bezel">
+          <!-- Working offscreen 200x200 canvas + displayed quantized 200x200 canvas -->
+          <canvas id="previewCanvas" width="200" height="200"></canvas>
+        </div>
+        <div class="tag-footer-hw">
+          <span>GREENMNKY E-INK</span>
+          <span class="hw-btn" title="Wake PhotoTag button before connecting"></span>
+        </div>
+      </div>
+
+      <div class="palette-stats">
+        <div class="stat-chip"><span class="swatch" style="background:#000000"></span><span id="pctBlack">0%</span></div>
+        <div class="stat-chip"><span class="swatch" style="background:#f5f5f5"></span><span id="pctWhite">0%</span></div>
+        <div class="stat-chip"><span class="swatch" style="background:#faf033"></span><span id="pctYellow">0%</span></div>
+        <div class="stat-chip"><span class="swatch" style="background:#eb1a1a"></span><span id="pctRed">0%</span></div>
+      </div>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+        <div class="progress-meta">
+          <span id="progressLabel">Sending packet 0/50...</span>
+          <span id="progressPct">0%</span>
+        </div>
+      </div>
+
+      <div class="actions-stack">
+        <button id="connectBtn" class="btn-connect" type="button">
+          <span>1. Wake Tag &amp; Connect BLE</span>
+        </button>
+        <button id="uploadBtn" class="btn-primary" type="button">
+          <span>2. Push Widget to E-Ink</span>
+        </button>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button id="copyUrlBtn" class="btn-secondary" type="button">Copy Shortcut URL</button>
+          <button id="downloadPngBtn" class="btn-secondary" type="button">Save 200px PNG</button>
+        </div>
+      </div>
+      <p class="hint" style="text-align:center;">
+        Press the physical button on the PhotoTag to wake BLE before tapping Connect.
+      </p>
+    </section>
+
+    <!-- Right Column: Widget Templates & BLE Settings -->
+    <div class="controls-stack">
+      <section class="card">
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-tpl="tasks" type="button">Tasks</button>
+          <button class="tab-btn" data-tpl="status" type="button">Focus</button>
+          <button class="tab-btn" data-tpl="qr" type="button">QR / ICE</button>
+          <button class="tab-btn" data-tpl="photo" type="button">Test / Img</button>
+        </div>
+
+        <!-- 1. TASKS TEMPLATE -->
+        <div id="pane-tasks" class="tpl-pane active" style="margin-top:14px;">
+          <div class="section-title">
+            <span>Daily Checklist Widget</span>
+            <button id="fillTodayBtn" class="preset-pill" type="button">Set Today's Date</button>
+          </div>
+          <div class="field-grid">
+            <div class="row-2">
+              <label>Header Title
+                <input type="text" id="tasksTitle" value="TODAY" maxlength="14" />
+              </label>
+              <label>Right Badge / Date
+                <input type="text" id="tasksDate" value="DEC 26" maxlength="10" />
+              </label>
+            </div>
+            <div class="row-2">
+              <label>Header Theme
+                <select id="tasksTheme">
+                  <option value="black">Black Bar + Yellow Badge</option>
+                  <option value="red">Red Urgent Bar + White Text</option>
+                  <option value="yellow">Yellow Bar + Black Text</option>
+                </select>
+              </label>
+              <label>Footer / Focus Note
+                <input type="text" id="tasksFooter" value="1 TOP PRIORITY FIRST" maxlength="24" />
+              </label>
+            </div>
+
+            <label>Tasks (Check = Done, ! = Red/Yellow Priority Highlight)</label>
+            <div class="task-row">
+              <input type="checkbox" id="t1Done" />
+              <input type="text" id="t1Text" value="Ship Q1 roadmap" placeholder="Task 1..." maxlength="26" />
+              <button type="button" class="prio-toggle hot" id="t1Hot" title="Highlight priority">!</button>
+            </div>
+            <div class="task-row">
+              <input type="checkbox" id="t2Done" />
+              <input type="text" id="t2Text" value="Call dentist 14:00" placeholder="Task 2..." maxlength="26" />
+              <button type="button" class="prio-toggle" id="t2Hot" title="Highlight priority">!</button>
+            </div>
+            <div class="task-row">
+              <input type="checkbox" id="t3Done" />
+              <input type="text" id="t3Text" value="Pick up parcel" placeholder="Task 3..." maxlength="26" />
+              <button type="button" class="prio-toggle" id="t3Hot" title="Highlight priority">!</button>
+            </div>
+            <div class="task-row">
+              <input type="checkbox" id="t4Done" checked />
+              <input type="text" id="t4Text" value="Morning workout" placeholder="Task 4 (optional)..." maxlength="26" />
+              <button type="button" class="prio-toggle" id="t4Hot" title="Highlight priority">!</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. FOCUS / STATUS BADGE TEMPLATE -->
+        <div id="pane-status" class="tpl-pane" style="margin-top:14px;">
+          <div class="section-title"><span>Focus / Meeting / Status Badge</span></div>
+          <div class="preset-pills">
+            <button type="button" class="preset-pill" data-status-preset="dnd">Do Not Disturb</button>
+            <button type="button" class="preset-pill" data-status-preset="meeting">In a Meeting</button>
+            <button type="button" class="preset-pill" data-status-preset="focus">Deep Work</button>
+            <button type="button" class="preset-pill" data-status-preset="free">Available</button>
+          </div>
+          <div class="field-grid" style="margin-top:8px;">
+            <div class="row-2">
+              <label>Top Banner Label
+                <input type="text" id="stBanner" value="DO NOT DISTURB" maxlength="18" />
+              </label>
+              <label>Color Style
+                <select id="stTheme">
+                  <option value="red">Red Alert Header</option>
+                  <option value="yellow">Yellow Caution Header</option>
+                  <option value="black">High-Contrast Black</option>
+                  <option value="poster">Full Yellow Poster</option>
+                </select>
+              </label>
+            </div>
+            <label>Main Headline (1–2 lines)
+              <input type="text" id="stHeadline" value="DEEP FOCUS" maxlength="22" />
+            </label>
+            <label>Subtitle / Context
+              <input type="text" id="stSub" value="Heads down coding" maxlength="26" />
+            </label>
+            <label>Bottom Pill (Time / Location)
+              <input type="text" id="stFooter" value="BACK AT 15:30" maxlength="20" />
+            </label>
+          </div>
+        </div>
+
+        <!-- 3. QR / ICE CONTACT BADGE -->
+        <div id="pane-qr" class="tpl-pane" style="margin-top:14px;">
+          <div class="section-title"><span>Crisp E-Ink QR Badge (ICE / Contact / Wi-Fi)</span></div>
+          <div class="preset-pills">
+            <button type="button" class="preset-pill" data-qr-preset="ice">Lost &amp; Found / ICE</button>
+            <button type="button" class="preset-pill" data-qr-preset="vcard">Phone Call Link</button>
+            <button type="button" class="preset-pill" data-qr-preset="wifi">Guest Wi-Fi</button>
+          </div>
+          <div class="field-grid" style="margin-top:8px;">
+            <div class="row-2">
+              <label>Top Banner
+                <input type="text" id="qrHeader" value="IF FOUND • SCAN ME" maxlength="20" />
+              </label>
+              <label>Banner Color
+                <select id="qrTheme">
+                  <option value="red">Red Emergency / ICE</option>
+                  <option value="yellow">Yellow High-Vis</option>
+                  <option value="black">Classic Black</option>
+                </select>
+              </label>
+            </div>
+            <label>QR Payload (URL, tel:+49..., mailto:..., WIFI:S:...;T:WPA;P:...;;) — max 130 chars
+              <textarea id="qrPayload" rows="2" maxlength="130">tel:+4915100000000</textarea>
+            </label>
+            <label>Bottom Caption
+              <input type="text" id="qrFooter" value="CALL OWNER • THANK YOU" maxlength="24" />
+            </label>
+            <p class="hint" id="qrInfoHint">QR Encoder: Version 2 (25×25), integer pixel-aligned modules.</p>
+          </div>
+        </div>
+
+        <!-- 4. CALIBRATION TEST & CUSTOM IMAGE -->
+        <div id="pane-photo" class="tpl-pane" style="margin-top:14px;">
+          <div class="section-title"><span>4-Color Calibration &amp; Image Dither</span></div>
+          <div class="field-grid">
+            <label>Source Mode
+              <select id="imgMode">
+                <option value="calib">4-Color Hardware Calibration Pattern (Recommended 1st Test)</option>
+                <option value="upload">Custom Image / Photo (4-Color Floyd-Steinberg Dither)</option>
+              </select>
+            </label>
+            <div id="uploadControls" style="display:none; flex-direction:column; gap:10px;">
+              <label>Choose Image File
+                <input type="file" id="imgFileInput" accept="image/*" />
+              </label>
+              <div class="row-2">
+                <label>Crop / Fit
+                  <select id="imgFit">
+                    <option value="cover">Center Crop (Fill 200×200)</option>
+                    <option value="contain">Contain (White Bars)</option>
+                  </select>
+                </label>
+                <label>Quantization
+                  <select id="imgDither">
+                    <option value="dither">Floyd-Steinberg Dither (Photos)</option>
+                    <option value="crisp">Crisp Nearest Color (Logos/Icons)</option>
+                  </select>
+                </label>
+              </div>
+              <label>Optional Overlay Label (leave blank for none)
+                <input type="text" id="imgCaption" value="" placeholder="Optional bottom caption..." maxlength="22" />
+              </label>
+            </div>
+            <p class="hint">
+              The Calibration Pattern verifies all four 2-bit color indices (<code>00</code> Black, <code>01</code> White, <code>10</code> Yellow, <code>11</code> Red) and <code>TOP ↑</code> orientation on your PhotoTag.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Target Display Slot & BLE Protocol Settings -->
+      <details open>
+        <summary>PhotoTag Slot &amp; BLE Transfer Options</summary>
+        <div class="details-body">
+          <div class="row-2">
+            <label>Target Tag Slot
+              <select id="slotIndex">
+                <option value="1">Slot 1 — Main Photo Screen (Default)</option>
+                <option value="2">Slot 2 — Secondary Card Screen</option>
+              </select>
+            </label>
+            <label>BLE Payload Chunk Size
+              <select id="chunkSize">
+                <option value="200">200 Bytes / pkt (50 pkts — Official Default)</option>
+                <option value="160">160 Bytes / pkt (63 pkts — iOS MTU Safe)</option>
+                <option value="120">120 Bytes / pkt (84 pkts — Low MTU Fallback)</option>
+              </select>
+            </label>
+          </div>
+          <div class="row-2">
+            <label>GATT Write Method
+              <select id="writeMode">
+                <option value="auto">Auto (Prefer Write Without Response)</option>
+                <option value="noresp">Force Write Without Response (0x52)</option>
+                <option value="resp">Force Write With Response (0x12)</option>
+              </select>
+            </label>
+            <label class="checkbox-inline" style="padding-top:18px;">
+              <input type="checkbox" id="acceptAllBle" />
+              <span>Show all BLE devices in picker</span>
+            </label>
+          </div>
+        </div>
+      </details>
+
+      <!-- iPhone 11 Pro / Bluefy & Apple Shortcuts Guide -->
+      <details>
+        <summary>iPhone 11 Pro Setup (Bluefy + Apple Shortcuts)</summary>
+        <div class="details-body">
+          <p><strong>1. Keep Find My Intact:</strong> Pair the PhotoTag in <strong>Apple Find My</strong> first. Never run firmware OTA updates in the official app (keep <code>P30-v0.2.1</code> unencrypted BLE).</p>
+          <p><strong>2. Web BLE on iOS:</strong> Install <strong>Bluefy – Web BLE Browser</strong> from the App Store and open this page's HTTPS GitHub Pages URL.</p>
+          <p><strong>3. Apple Shortcuts URL Scheme:</strong> Pass Reminders or Calendar items dynamically via URL parameters:</p>
+          <div class="log-box" style="color:#cbd5e1; max-height:110px;">?tpl=tasks&amp;title=TODAY&amp;date=DEC+26&amp;t1=Buy+milk&amp;t2=Call+Mom&amp;t3=Gym&amp;hot1=1
+?tpl=status&amp;banner=IN+MEETING&amp;head=STANDUP&amp;sub=Room+4B&amp;foot=UNTIL+11:00&amp;theme=red
+?tpl=qr&amp;head=IF+FOUND&amp;qr=tel:+491510000000&amp;foot=CALL+OWNER</div>
+        </div>
+      </details>
+
+      <!-- Live BLE Protocol Log -->
+      <details>
+        <summary>BLE Protocol Inspector Log</summary>
+        <div class="details-body">
+          <div id="logBox" class="log-box">Ready. Press PhotoTag button to wake BLE before connecting.</div>
+          <button id="clearLogBtn" class="btn-secondary" type="button" style="align-self:flex-start;">Clear Log</button>
+        </div>
+      </details>
+    </div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    "use strict";
+
+    /* =========================================================================
+     * 1. VERIFIED PHOTOTAG P30-v0.2.1 4-COLOR PALETTE & 2-BIT PIXEL ENGINE
+     * =========================================================================
+     * Hardware 2-bit mapping (from p4.e & androidx.emoji2.text.t):
+     *   0 (0b00) = Black  rgb(  0,   0,   0)
+     *   1 (0b01) = White  rgb(245, 245, 245)
+     *   2 (0b10) = Yellow rgb(250, 240,  51)
+     *   3 (0b11) = Red    rgb(235,  26,  26)
+     */
+    const EINK_PALETTE = [
+      { idx: 0, name: "Black",  r: 0,   g: 0,   b: 0,   hex: "#000000" },
+      { idx: 1, name: "White",  r: 245, g: 245, b: 245, hex: "#f5f5f5" },
+      { idx: 2, name: "Yellow", r: 250, g: 240, b: 51,  hex: "#faf033" },
+      { idx: 3, name: "Red",    r: 235, g: 26,  b: 26,  hex: "#eb1a1a" }
+    ];
+
+    // Drawing colors used on the offscreen HTML5 canvas before quantization
+    const DRAW = {
+      BLACK: "#000000",
+      WHITE: "#FFFFFF",
+      YELLOW: "#FAF033",
+      RED: "#EB1A1A"
+    };
+
+    const rawCanvas = document.createElement("canvas");
+    rawCanvas.width = 200;
+    rawCanvas.height = 200;
+    const rawCtx = rawCanvas.getContext("2d", { willReadFrequently: true });
+
+    const previewCanvas = document.getElementById("previewCanvas");
+    const previewCtx = previewCanvas.getContext("2d", { willReadFrequently: true });
+
+    // Latest quantized 40,000-element Uint8Array of palette indices (0..3)
+    let currentIndices = new Uint8Array(200 * 200);
+
+    function nearestColorIndex(r, g, b) {
+      let bestIdx = 1;
+      let bestDist = Infinity;
+      for (let i = 0; i < 4; i++) {
+        const p = EINK_PALETTE[i];
+        const dr = (r - p.r) / 255;
+        const dg = (g - p.g) / 255;
+        const db = (b - p.b) / 255;
+        // Exact Rec.601 weighted Euclidean metric from p4.e.b()
+        const dist = 0.299 * dr * dr + 0.587 * dg * dg + 0.114 * db * db;
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = i;
+        }
+      }
+      return bestIdx;
+    }
+
+    /**
+     * Crisp threshold quantizer for vector/text/QR widgets so browser
+     * font anti-aliasing never creates stray yellow/red fringes on black/white edges.
+     */
+    function crispColorIndex(r, g, b) {
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      const sat = max - min;
+      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (sat < 55) {
+        return luma < 145 ? 0 : 1; // crisp black vs white
+      }
+      // Chromatic pixel: decide between Yellow, Red, Black, White
+      if (r > 150 && g > 140 && b < 140) return 2; // Yellow
+      if (r > 135 && g < 115 && b < 115) return 3; // Red
+      return nearestColorIndex(r, g, b);
+    }
+
+    function quantizeToPreview(useDither) {
+      const src = rawCtx.getImageData(0, 0, 200, 200);
+      const data = src.data;
+      const out = previewCtx.createImageData(200, 200);
+      const outData = out.data;
+      const counts = [0, 0, 0, 0];
+
+      if (!useDither) {
+        for (let i = 0; i < 40000; i++) {
+          const o = i * 4;
+          const idx = crispColorIndex(data[o], data[o + 1], data[o + 2]);
+          currentIndices[i] = idx;
+          counts[idx]++;
+          const p = EINK_PALETTE[idx];
+          outData[o] = p.r;
+          outData[o + 1] = p.g;
+          outData[o + 2] = p.b;
+          outData[o + 3] = 255;
+        }
+      } else {
+        // 4-color Floyd-Steinberg error diffusion matching p4.e
+        const errR = new Float32Array(40000);
+        const errG = new Float32Array(40000);
+        const errB = new Float32Array(40000);
+
+        for (let y = 0; y < 200; y++) {
+          for (let x = 0; x < 200; x++) {
+            const i = y * 200 + x;
+            const o = i * 4;
+            const cr = Math.max(0, Math.min(255, data[o] + errR[i]));
+            const cg = Math.max(0, Math.min(255, data[o + 1] + errG[i]));
+            const cb = Math.max(0, Math.min(255, data[o + 2] + errB[i]));
+            const idx = nearestColorIndex(cr, cg, cb);
+            currentIndices[i] = idx;
+            counts[idx]++;
+            const p = EINK_PALETTE[idx];
+            outData[o] = p.r;
+            outData[o + 1] = p.g;
+            outData[o + 2] = p.b;
+            outData[o + 3] = 255;
+
+            const dr = cr - p.r;
+            const dg = cg - p.g;
+            const db = cb - p.b;
+
+            if (x + 1 < 200) {
+              errR[i + 1] += dr * (7 / 16);
+              errG[i + 1] += dg * (7 / 16);
+              errB[i + 1] += db * (7 / 16);
+            }
+            if (y + 1 < 200) {
+              if (x - 1 >= 0) {
+                errR[i + 199] += dr * (3 / 16);
+                errG[i + 199] += dg * (3 / 16);
+                errB[i + 199] += db * (3 / 16);
+              }
+              errR[i + 200] += dr * (5 / 16);
+              errG[i + 200] += dg * (5 / 16);
+              errB[i + 200] += db * (5 / 16);
+              if (x + 1 < 200) {
+                errR[i + 201] += dr * (1 / 16);
+                errG[i + 201] += dg * (1 / 16);
+                errB[i + 201] += db * (1 / 16);
+              }
+            }
+          }
+        }
+      }
+
+      previewCtx.putImageData(out, 0, 0);
+      document.getElementById("pctBlack").textContent = Math.round((counts[0] / 40000) * 100) + "%";
+      document.getElementById("pctWhite").textContent = Math.round((counts[1] / 40000) * 100) + "%";
+      document.getElementById("pctYellow").textContent = Math.round((counts[2] / 40000) * 100) + "%";
+      document.getElementById("pctRed").textContent = Math.round((counts[3] / 40000) * 100) + "%";
+    }
+
+    /**
+     * Packs 40,000 2-bit pixels (0..3) into 10,000 bytes MSB-first, row-major.
+     * Matches androidx.emoji2.text.t.o():
+     *   shift = 6, 4, 2, 0
+     */
+    function pack2BitImage(indices) {
+      const packed = new Uint8Array(10000);
+      let outIdx = 0;
+      for (let i = 0; i < 40000; i += 4) {
+        packed[outIdx++] =
+          ((indices[i] & 3) << 6) |
+          ((indices[i + 1] & 3) << 4) |
+          ((indices[i + 2] & 3) << 2) |
+          (indices[i + 3] & 3);
+      }
+      return packed;
+    }
+
+    /* =========================================================================
+     * 2. ZERO-DEPENDENCY ISO/IEC 18004 QR CODE ENCODER (VERSIONS 1–6, ECC L)
+     * ========================================================================= */
+    const QR_VERSIONS = [
+      null,
+      { v: 1, size: 21, total: 26,  data: 19,  ecPerBlock: 7,  blocks: 1, align: [] },
+      { v: 2, size: 25, total: 44,  data: 34,  ecPerBlock: 10, blocks: 1, align: [6, 18] },
+      { v: 3, size: 29, total: 70,  data: 55,  ecPerBlock: 15, blocks: 1, align: [6, 22] },
+      { v: 4, size: 33, total: 100, data: 80,  ecPerBlock: 20, blocks: 1, align: [6, 26] },
+      { v: 5, size: 37, total: 134, data: 108, ecPerBlock: 26, blocks: 1, align: [6, 30] },
+      { v: 6, size: 41, total: 172, data: 136, ecPerBlock: 18, blocks: 2, align: [6, 34] }
+    ];
+
+    const GF_EXP = new Uint8Array(512);
+    const GF_LOG = new Uint8Array(256);
+    (function initGF() {
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        GF_EXP[i] = x;
+        GF_LOG[x] = i;
+        x <<= 1;
+        if (x & 0x100) x ^= 0x11d;
+      }
+      for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+    })();
+
+    function gfMul(a, b) {
+      return (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]];
+    }
+
+    function rsGeneratorPoly(degree) {
+      let poly = [1];
+      for (let i = 0; i < degree; i++) {
+        const next = new Array(poly.length + 1).fill(0);
+        const factor = GF_EXP[i];
+        for (let j = 0; j < poly.length; j++) {
+          next[j] ^= poly[j];
+          next[j + 1] ^= gfMul(poly[j], factor);
+        }
+        poly = next;
+      }
+      return poly;
+    }
+
+    function rsEncode(dataBytes, ecLen) {
+      const gen = rsGeneratorPoly(ecLen);
+      const rem = new Uint8Array(ecLen);
+      for (let i = 0; i < dataBytes.length; i++) {
+        const factor = dataBytes[i] ^ rem[0];
+        for (let j = 0; j < ecLen - 1; j++) rem[j] = rem[j + 1];
+        rem[ecLen - 1] = 0;
+        for (let j = 0; j < ecLen; j++) {
+          rem[j] ^= gfMul(gen[j + 1], factor);
+        }
+      }
+      return rem;
+    }
+
+    function encodeQRMatrix(text) {
+      const utf8 = new TextEncoder().encode(text || " ");
+      let cfg = null;
+      for (let v = 1; v <= 6; v++) {
+        // Byte mode: 4-bit mode (0100) + 8-bit length + bytes <= data*8
+        if (4 + 8 + utf8.length * 8 <= QR_VERSIONS[v].data * 8) {
+          cfg = QR_VERSIONS[v];
+          break;
+        }
+      }
+      if (!cfg) return null; // > 134 bytes
+
+      // Build bit stream
+      const bits = [];
+      const pushBits = (val, len) => {
+        for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+      };
+      pushBits(0b0100, 4); // Byte mode
+      pushBits(utf8.length, 8);
+      for (const b of utf8) pushBits(b, 8);
+
+      const maxDataBits = cfg.data * 8;
+      const term = Math.min(4, maxDataBits - bits.length);
+      pushBits(0, term);
+      while (bits.length % 8 !== 0) bits.push(0);
+
+      const dataCodewords = new Uint8Array(cfg.data);
+      for (let i = 0; i < bits.length / 8; i++) {
+        let byte = 0;
+        for (let b = 0; b < 8; b++) byte = (byte << 1) | bits[i * 8 + b];
+        dataCodewords[i] = byte;
+      }
+      const pads = [0xec, 0x11];
+      let padIdx = 0;
+      for (let i = bits.length / 8; i < cfg.data; i++) {
+        dataCodewords[i] = pads[padIdx++ & 1];
+      }
+
+      // Split into blocks & compute RS EC
+      const dataPerBlock = cfg.data / cfg.blocks;
+      const dataBlocks = [];
+      const ecBlocks = [];
+      for (let b = 0; b < cfg.blocks; b++) {
+        const slice = dataCodewords.slice(b * dataPerBlock, (b + 1) * dataPerBlock);
+        dataBlocks.push(slice);
+        ecBlocks.push(rsEncode(slice, cfg.ecPerBlock));
+      }
+
+      const finalBytes = [];
+      for (let i = 0; i < dataPerBlock; i++) {
+        for (let b = 0; b < cfg.blocks; b++) finalBytes.push(dataBlocks[b][i]);
+      }
+      for (let i = 0; i < cfg.ecPerBlock; i++) {
+        for (let b = 0; b < cfg.blocks; b++) finalBytes.push(ecBlocks[b][i]);
+      }
+
+      const N = cfg.size;
+      const modules = Array.from({ length: N }, () => new Uint8Array(N));
+      const isFunc = Array.from({ length: N }, () => new Uint8Array(N));
+
+      const setFunc = (r, c, dark) => {
+        if (r >= 0 && r < N && c >= 0 && c < N) {
+          modules[r][c] = dark ? 1 : 0;
+          isFunc[r][c] = 1;
+        }
+      };
+
+      const drawFinder = (topR, leftC) => {
+        for (let dr = -1; dr <= 7; dr++) {
+          for (let dc = -1; dc <= 7; dc++) {
+            const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+            const onBorder = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+            const inCore = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+            setFunc(topR + dr, leftC + dc, inOuter && (onBorder || inCore));
+          }
+        }
+      };
+
+      drawFinder(0, 0);
+      drawFinder(0, N - 7);
+      drawFinder(N - 7, 0);
+
+      // Alignment patterns
+      if (cfg.align.length > 0) {
+        for (const r of cfg.align) {
+          for (const c of cfg.align) {
+            if ((r === 6 && c === 6) || (r === 6 && c === N - 7) || (r === N - 7 && c === 6)) continue;
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+                setFunc(r + dr, c + dc, dark);
+              }
+            }
+          }
+        }
+      }
+
+      // Timing patterns
+      for (let i = 8; i < N - 8; i++) {
+        if (!isFunc[6][i]) setFunc(6, i, i % 2 === 0);
+        if (!isFunc[i][6]) setFunc(i, 6, i % 2 === 0);
+      }
+
+      // Dark module & reserve format info areas
+      setFunc(N - 8, 8, true);
+      for (let i = 0; i < 9; i++) {
+        if (!isFunc[8][i]) setFunc(8, i, false);
+        if (!isFunc[i][8]) setFunc(i, 8, false);
+      }
+      for (let i = 0; i < 8; i++) {
+        if (!isFunc[8][N - 1 - i]) setFunc(8, N - 1 - i, false);
+        if (!isFunc[N - 1 - i][8]) setFunc(N - 1 - i, 8, false);
+      }
+
+      // Place data bits in zigzag upward/downward 2-column strips
+      let bitIdx = 0;
+      const totalBits = finalBytes.length * 8;
+      let upward = true;
+      for (let right = N - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        for (let vert = 0; vert < N; vert++) {
+          const r = upward ? (N - 1 - vert) : vert;
+          for (let j = 0; j < 2; j++) {
+            const c = right - j;
+            if (!isFunc[r][c]) {
+              let dark = false;
+              if (bitIdx < totalBits) {
+                dark = ((finalBytes[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1) !== 0;
+                bitIdx++;
+              }
+              // Evaluate all 8 masks? Let's pick optimal penalty mask across all 8 masks!
+              modules[r][c] = dark ? 1 : 0;
+            }
+          }
+        }
+        upward = !upward;
+      }
+
+      // Write BCH (15,5) format bits for ECC Level L (0b01) and given mask (0..7)
+      function applyFormatBits(mat, mask) {
+        const data5 = (0b01 << 3) | mask;
+        let rem = data5 << 10;
+        for (let i = 14; i >= 10; i--) {
+          if ((rem >> i) & 1) rem ^= (0x537 << (i - 10));
+        }
+        const fmt = ((data5 << 10) | rem) ^ 0x5412;
+        const bit = (i) => ((fmt >> i) & 1);
+
+        // Top-left
+        for (let i = 0; i <= 5; i++) mat[8][i] = bit(14 - i);
+        mat[8][7] = bit(8);
+        mat[8][8] = bit(7);
+        mat[7][8] = bit(6);
+        for (let i = 0; i <= 5; i++) mat[5 - i][8] = bit(5 - i);
+
+        // Bottom-left & Top-right
+        for (let i = 0; i <= 6; i++) mat[N - 1 - i][8] = bit(14 - i);
+        for (let i = 0; i <= 7; i++) mat[8][N - 8 + i] = bit(7 - i);
+      }
+
+      const maskFns = [
+        (r, c) => (r + c) % 2 === 0,
+        (r) => r % 2 === 0,
+        (_, c) => c % 3 === 0,
+        (r, c) => (r + c) % 3 === 0,
+        (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0,
+        (r, c) => ((r * c) % 2) + ((r * c) % 3) === 0,
+        (r, c) => (((r * c) % 2) + ((r * c) % 3)) % 2 === 0,
+        (r, c) => (((r + c) % 2) + ((r * c) % 3)) % 2 === 0
+      ];
+
+      function penaltyScore(mat) {
+        let score = 0;
+        // Adjacent runs
+        for (let r = 0; r < N; r++) {
+          let run = 1;
+          for (let c = 1; c < N; c++) {
+            if (mat[r][c] === mat[r][c - 1]) {
+              run++;
+              if (run === 5) score += 3;
+              else if (run > 5) score += 1;
+            } else run = 1;
+          }
+        }
+        for (let c = 0; c < N; c++) {
+          let run = 1;
+          for (let r = 1; r < N; r++) {
+            if (mat[r][c] === mat[r - 1][c]) {
+              run++;
+              if (run === 5) score += 3;
+              else if (run > 5) score += 1;
+            } else run = 1;
+          }
+        }
+        // 2x2 blocks
+        for (let r = 0; r < N - 1; r++) {
+          for (let c = 0; c < N - 1; c++) {
+            const v = mat[r][c];
+            if (v === mat[r][c + 1] && v === mat[r + 1][c] && v === mat[r + 1][c + 1]) score += 3;
+          }
+        }
+        return score;
+      }
+
+      let bestMat = null;
+      let bestScore = Infinity;
+      for (let m = 0; m < 8; m++) {
+        const cand = modules.map((row) => new Uint8Array(row));
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (!isFunc[r][c] && maskFns[m](r, c)) cand[r][c] ^= 1;
+          }
+        }
+        applyFormatBits(cand, m);
+        const sc = penaltyScore(cand);
+        if (sc < bestScore) {
+          bestScore = sc;
+          bestMat = cand;
+        }
+      }
+
+      return { version: cfg.v, size: N, modules: bestMat };
+    }
+
+    /* =========================================================================
+     * 3. WIDGET CANVAS RENDERERS (200 × 200 PX)
+     * ========================================================================= */
+    let activeTemplate = "tasks";
+    let uploadedImg = null;
+
+    function fitText(ctx, text, maxWidth, startPx, minPx, weight = "800") {
+      let px = startPx;
+      while (px > minPx) {
+        ctx.font = `${weight} ${px}px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif`;
+        if (ctx.measureText(text).width <= maxWidth) break;
+        px -= 1;
+      }
+      return px;
+    }
+
+    function truncateText(ctx, text, maxWidth) {
+      if (ctx.measureText(text).width <= maxWidth) return text;
+      let s = text;
+      while (s.length > 1 && ctx.measureText(s + "…").width > maxWidth) {
+        s = s.slice(0, -1);
+      }
+      return s + "…";
+    }
+
+    function renderTasksWidget(ctx) {
+      const title = (document.getElementById("tasksTitle").value || "TODAY").trim().toUpperCase();
+      const dateStr = (document.getElementById("tasksDate").value || "").trim().toUpperCase();
+      const theme = document.getElementById("tasksTheme").value;
+      const footer = (document.getElementById("tasksFooter").value || "").trim().toUpperCase();
+
+      ctx.fillStyle = DRAW.WHITE;
+      ctx.fillRect(0, 0, 200, 200);
+
+      // Header bar (36px tall)
+      const hdrBg = theme === "red" ? DRAW.RED : theme === "yellow" ? DRAW.YELLOW : DRAW.BLACK;
+      const hdrFg = theme === "yellow" ? DRAW.BLACK : DRAW.WHITE;
+      ctx.fillStyle = hdrBg;
+      ctx.fillRect(0, 0, 200, 36);
+
+      // Date badge on right
+      let badgeW = 0;
+      if (dateStr) {
+        ctx.font = `800 12px -apple-system, "Segoe UI", Arial, sans-serif`;
+        badgeW = Math.ceil(ctx.measureText(dateStr).width) + 14;
+        const badgeBg = theme === "black" ? DRAW.YELLOW : theme === "red" ? DRAW.WHITE : DRAW.BLACK;
+        const badgeFg = theme === "yellow" ? DRAW.YELLOW : DRAW.BLACK;
+        ctx.fillStyle = badgeBg;
+        ctx.fillRect(200 - badgeW - 7, 7, badgeW, 22);
+        ctx.fillStyle = badgeFg;
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "center";
+        ctx.fillText(dateStr, 200 - 7 - badgeW / 2, 18);
+      }
+
+      ctx.fillStyle = hdrFg;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      fitText(ctx, title, 184 - badgeW, 18, 12, "900");
+      ctx.fillText(title, 9, 19);
+
+      // Collect non-empty tasks
+      const tasks = [];
+      for (let i = 1; i <= 4; i++) {
+        const txt = document.getElementById(`t${i}Text`).value.trim();
+        if (txt) {
+          tasks.push({
+            text: txt,
+            done: document.getElementById(`t${i}Done`).checked,
+            hot: document.getElementById(`t${i}Hot`).classList.contains("hot")
+          });
+        }
+      }
+
+      const bottomReserve = footer ? 24 : 6;
+      const listTop = 42;
+      const availH = 200 - listTop - bottomReserve;
+      const rowH = tasks.length > 0 ? Math.min(36, Math.floor(availH / tasks.length)) : 32;
+
+      if (tasks.length === 0) {
+        ctx.fillStyle = DRAW.BLACK;
+        ctx.font = `800 15px -apple-system, "Segoe UI", Arial, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.fillText("ALL CLEAR ✓", 100, 110);
+      }
+
+      tasks.forEach((t, idx) => {
+        const yTop = listTop + idx * rowH;
+        const yMid = yTop + Math.floor(rowH / 2);
+
+        // Priority yellow highlight strip
+        if (t.hot && !t.done) {
+          ctx.fillStyle = DRAW.YELLOW;
+          ctx.fillRect(5, yTop + 1, 190, rowH - 3);
+        }
+
+        // Checkbox (16x16)
+        const bx = 10;
+        const by = yMid - 8;
+        if (t.done) {
+          ctx.fillStyle = DRAW.BLACK;
+          ctx.fillRect(bx, by, 16, 16);
+          ctx.strokeStyle = DRAW.WHITE;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(bx + 3, by + 8);
+          ctx.lineTo(bx + 7, by + 12);
+          ctx.lineTo(bx + 13, by + 4);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = DRAW.WHITE;
+          ctx.fillRect(bx, by, 16, 16);
+          ctx.strokeStyle = t.hot ? DRAW.RED : DRAW.BLACK;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(bx + 1, by + 1, 14, 14);
+          if (t.hot) {
+            ctx.fillStyle = DRAW.RED;
+            ctx.fillRect(bx + 5, by + 5, 6, 6);
+          }
+        }
+
+        // Task label
+        let maxTextW = t.hot && !t.done ? 140 : 158;
+        const fontPx = rowH >= 33 ? 15 : 14;
+        ctx.font = `800 ${fontPx}px -apple-system, "Segoe UI", Arial, sans-serif`;
+        ctx.fillStyle = DRAW.BLACK;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        const disp = truncateText(ctx, t.text, maxTextW);
+        ctx.fillText(disp, 32, yMid + 1);
+
+        if (t.done) {
+          const w = ctx.measureText(disp).width;
+          ctx.fillStyle = DRAW.RED;
+          ctx.fillRect(31, yMid, w + 3, 2);
+        } else if (t.hot) {
+          ctx.fillStyle = DRAW.RED;
+          ctx.fillRect(176, yMid - 8, 16, 16);
+          ctx.fillStyle = DRAW.WHITE;
+          ctx.font = `900 12px -apple-system, "Segoe UI", Arial, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillText("!", 184, yMid + 1);
+        }
+
+        // Subtle divider if not highlighted
+        if (idx < tasks.length - 1 && !t.hot) {
+          ctx.fillStyle = DRAW.BLACK;
+          for (let dx = 10; dx < 190; dx += 4) ctx.fillRect(dx, yTop + rowH - 1, 2, 1);
+        }
+      });
+
+      // Footer bar
+      if (footer) {
+        ctx.fillStyle = DRAW.BLACK;
+        ctx.fillRect(0, 178, 200, 22);
+        ctx.fillStyle = DRAW.YELLOW;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        fitText(ctx, footer, 188, 11, 9, "800");
+        ctx.fillText(footer, 100, 189);
+      }
+    }
+
+    function renderStatusWidget(ctx) {
+      const banner = (document.getElementById("stBanner").value || "STATUS").trim().toUpperCase();
+      const head = (document.getElementById("stHeadline").value || "FOCUS").trim().toUpperCase();
+      const sub = (document.getElementById("stSub").value || "").trim();
+      const foot = (document.getElementById("stFooter").value || "").trim().toUpperCase();
+      const theme = document.getElementById("stTheme").value;
+
+      const isPoster = theme === "poster";
+      ctx.fillStyle = isPoster ? DRAW.YELLOW : DRAW.WHITE;
+      ctx.fillRect(0, 0, 200, 200);
+
+      // Outer frame
+      ctx.strokeStyle = DRAW.BLACK;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, 196, 196);
+
+      // Top banner
+      const hdrBg = theme === "red" ? DRAW.RED : theme === "yellow" ? DRAW.YELLOW : DRAW.BLACK;
+      const hdrFg = theme === "yellow" ? DRAW.BLACK : (isPoster ? DRAW.YELLOW : DRAW.WHITE);
+      ctx.fillStyle = hdrBg;
+      ctx.fillRect(4, 4, 192, 36);
+
+      ctx.fillStyle = hdrFg;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      fitText(ctx, banner, 180, 15, 11, "900");
+      ctx.fillText(banner, 100, 22);
+
+      // Accent rule under banner
+      if (theme !== "yellow" && !isPoster) {
+        ctx.fillStyle = theme === "red" ? DRAW.YELLOW : DRAW.RED;
+        ctx.fillRect(4, 40, 192, 5);
+      } else {
+        ctx.fillStyle = DRAW.BLACK;
+        ctx.fillRect(4, 40, 192, 3);
+      }
+
+      // Word-wrap headline onto 1 or 2 lines
+      const words = head.split(/\s+/).filter(Boolean);
+      let lines = [head];
+      if (words.length >= 2 && head.length > 10) {
+        const mid = Math.ceil(words.length / 2);
+        lines = [words.slice(0, mid).join(" "), words.slice(mid).join(" ")];
+      }
+
+      ctx.fillStyle = DRAW.BLACK;
+      if (lines.length === 1) {
+        fitText(ctx, lines[0], 178, 28, 16, "900");
+        ctx.fillText(lines[0], 100, sub ? 88 : 102);
+      } else {
+        const p1 = fitText(ctx, lines[0], 178, 25, 15, "900");
+        const p2 = fitText(ctx, lines[1], 178, 25, 15, "900");
+        const px = Math.min(p1, p2);
+        ctx.font = `900 ${px}px -apple-system, "Segoe UI", Arial, sans-serif`;
+        ctx.fillText(lines[0], 100, sub ? 74 : 86);
+        ctx.fillText(lines[1], 100, sub ? 74 + px + 4 : 86 + px + 4);
+      }
+
+      if (sub) {
+        ctx.fillStyle = isPoster ? DRAW.BLACK : DRAW.RED;
+        fitText(ctx, sub, 178, 15, 11, "800");
+        ctx.fillText(sub, 100, 134);
+      }
+
+      if (foot) {
+        const pillBg = isPoster ? DRAW.RED : (theme === "red" ? DRAW.BLACK : DRAW.YELLOW);
+        const pillFg = isPoster ? DRAW.WHITE : (theme === "red" ? DRAW.YELLOW : DRAW.BLACK);
+        ctx.fillStyle = pillBg;
+        ctx.fillRect(14, 156, 172, 28);
+        ctx.strokeStyle = DRAW.BLACK;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(14, 156, 172, 28);
+        ctx.fillStyle = pillFg;
+        fitText(ctx, foot, 158, 14, 10, "900");
+        ctx.fillText(foot, 100, 170);
+      }
+    }
+
+    function renderQRWidget(ctx) {
+      const hdr = (document.getElementById("qrHeader").value || "SCAN ME").trim().toUpperCase();
+      const payload = document.getElementById("qrPayload").value.trim() || "https://example.com";
+      const foot = (document.getElementById("qrFooter").value || "").trim().toUpperCase();
+      const theme = document.getElementById("qrTheme").value;
+
+      ctx.fillStyle = DRAW.WHITE;
+      ctx.fillRect(0, 0, 200, 200);
+
+      const topH = hdr ? 26 : 4;
+      const botH = foot ? 22 : 4;
+
+      if (hdr) {
+        ctx.fillStyle = theme === "red" ? DRAW.RED : theme === "yellow" ? DRAW.YELLOW : DRAW.BLACK;
+        ctx.fillRect(0, 0, 200, topH);
+        ctx.fillStyle = theme === "yellow" ? DRAW.BLACK : DRAW.WHITE;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        fitText(ctx, hdr, 188, 13, 10, "900");
+        ctx.fillText(hdr, 100, topH / 2 + 1);
+      }
+
+      if (foot) {
+        ctx.fillStyle = DRAW.BLACK;
+        ctx.fillRect(0, 200 - botH, 200, botH);
+        ctx.fillStyle = theme === "red" ? DRAW.YELLOW : DRAW.WHITE;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        fitText(ctx, foot, 188, 11, 9, "800");
+        ctx.fillText(foot, 100, 200 - botH / 2);
+      }
+
+      const qr = encodeQRMatrix(payload);
+      const hintEl = document.getElementById("qrInfoHint");
+      if (!qr) {
+        hintEl.textContent = "Payload too long (max 134 UTF-8 bytes for Version 6 QR).";
+        ctx.fillStyle = DRAW.RED;
+        ctx.font = "800 14px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("QR TEXT TOO LONG", 100, 100);
+        return;
+      }
+
+      const avail = 200 - topH - botH;
+      // Include at least 2-module quiet zone on each side
+      const scale = Math.max(2, Math.floor((avail - 8) / qr.size));
+      const qrPx = qr.size * scale;
+      const startX = Math.floor((200 - qrPx) / 2);
+      const startY = topH + Math.floor((avail - qrPx) / 2);
+
+      hintEl.textContent = `QR Version ${qr.version} (${qr.size}×${qr.size}), ${scale}×${scale} px per module — razor-sharp E-Ink scan.`;
+
+      ctx.fillStyle = DRAW.BLACK;
+      for (let r = 0; r < qr.size; r++) {
+        for (let c = 0; c < qr.size; c++) {
+          if (qr.modules[r][c]) {
+            ctx.fillRect(startX + c * scale, startY + r * scale, scale, scale);
+          }
+        }
+      }
+    }
+
+    function renderCalibrationOrImage(ctx) {
+      const mode = document.getElementById("imgMode").value;
+      if (mode === "calib" || !uploadedImg) {
+        // 4-Color Hardware Calibration Test Pattern
+        // Top-Left: Black (00), Top-Right: White (01)
+        // Bottom-Left: Yellow (10), Bottom-Right: Red (11)
+        ctx.fillStyle = DRAW.BLACK;
+        ctx.fillRect(0, 0, 100, 100);
+        ctx.fillStyle = DRAW.WHITE;
+        ctx.fillRect(100, 0, 100, 100);
+        ctx.fillStyle = DRAW.YELLOW;
+        ctx.fillRect(0, 100, 100, 100);
+        ctx.fillStyle = DRAW.RED;
+        ctx.fillRect(100, 100, 100, 100);
+
+        // 2px alternating frame border check
+        ctx.strokeStyle = DRAW.RED;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(1, 1, 198, 198);
+
+        // Labels inside each quadrant
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `900 14px -apple-system, "Segoe UI", Arial, sans-serif`;
+
+        ctx.fillStyle = DRAW.WHITE;
+        ctx.fillText("00 BLACK", 50, 44);
+        ctx.fillStyle = DRAW.YELLOW;
+        ctx.fillText("TL (0,0)", 50, 64);
+
+        ctx.fillStyle = DRAW.BLACK;
+        ctx.fillText("01 WHITE", 150, 44);
+        ctx.fillStyle = DRAW.RED;
+        ctx.fillText("TR (199,0)", 150, 64);
+
+        ctx.fillStyle = DRAW.BLACK;
+        ctx.fillText("10 YELLOW", 50, 144);
+        ctx.fillText("BL (0,199)", 50, 164);
+
+        ctx.fillStyle = DRAW.WHITE;
+        ctx.fillText("11 RED", 150, 144);
+        ctx.fillStyle = DRAW.YELLOW;
+        ctx.fillText("BR (199,199)", 150, 164);
+
+        // Center orientation pill
+        ctx.fillStyle = DRAW.WHITE;
+        ctx.fillRect(54, 84, 92, 32);
+        ctx.strokeStyle = DRAW.BLACK;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(54, 84, 92, 32);
+        ctx.fillStyle = DRAW.BLACK;
+        ctx.font = `900 13px -apple-system, "Segoe UI", Arial, sans-serif`;
+        ctx.fillText("↑ TOP 200px", 100, 100);
+        return false; // crisp quantize
+      }
+
+      // Uploaded photo
+      const fit = document.getElementById("imgFit").value;
+      const useDither = document.getElementById("imgDither").value === "dither";
+      const caption = document.getElementById("imgCaption").value.trim();
+
+      ctx.fillStyle = DRAW.WHITE;
+      ctx.fillRect(0, 0, 200, 200);
+
+      const iw = uploadedImg.width;
+      const ih = uploadedImg.height;
+      let dx = 0, dy = 0, dw = 200, dh = 200;
+      if (fit === "cover") {
+        const scale = Math.max(200 / iw, 200 / ih);
+        dw = iw * scale;
+        dh = ih * scale;
+        dx = (200 - dw) / 2;
+        dy = (200 - dh) / 2;
+      } else {
+        const scale = Math.min(200 / iw, 200 / ih);
+        dw = iw * scale;
+        dh = ih * scale;
+        dx = (200 - dw) / 2;
+        dy = (200 - dh) / 2;
+      }
+      ctx.filter = "contrast(1.12) saturate(1.2)";
+      ctx.drawImage(uploadedImg, dx, dy, dw, dh);
+      ctx.filter = "none";
+
+      if (caption) {
+        ctx.fillStyle = DRAW.BLACK;
+        ctx.fillRect(0, 174, 200, 26);
+        ctx.fillStyle = DRAW.YELLOW;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        fitText(ctx, caption.toUpperCase(), 188, 13, 10, "900");
+        ctx.fillText(caption.toUpperCase(), 100, 187);
+      }
+      return useDither;
+    }
+
+    function renderCurrentWidget() {
+      rawCtx.save();
+      let useDither = false;
+      if (activeTemplate === "tasks") {
+        renderTasksWidget(rawCtx);
+      } else if (activeTemplate === "status") {
+        renderStatusWidget(rawCtx);
+      } else if (activeTemplate === "qr") {
+        renderQRWidget(rawCtx);
+      } else {
+        useDither = renderCalibrationOrImage(rawCtx);
+      }
+      rawCtx.restore();
+      quantizeToPreview(useDither);
+    }
+
+    /* =========================================================================
+     * 4. PHOTOTAG BLE PROTOCOL ENGINE (CRC-16/MODBUS, FRAMING, ACK, WEB BLE)
+     * ========================================================================= */
+    const RESPONSE_CODES = {
+      1: "Success",
+      2: "AddressError",
+      3: "DataError",
+      4: "HeaderError",
+      5: "TailError",
+      6: "CRCError"
+    };
+
+    /**
+     * Exact CRC-16/MODBUS from p4.d.a(byte[]):
+     *   init = 0xFFFF, reflected poly = 0xA001 (40961)
+     */
+    function crc16Modbus(bytes, endOffset = bytes.length) {
+      let crc = 0xffff;
+      for (let i = 0; i < endOffset; i++) {
+        crc ^= bytes[i] & 0xff;
+        for (let b = 0; b < 8; b++) {
+          crc = (crc & 1) !== 0 ? ((crc >>> 1) ^ 0xa001) : (crc >>> 1);
+        }
+      }
+      return crc & 0xffff;
+    }
+
+    /**
+     * Builds one framed image packet matching p4.d.e():
+     *   [0..3]     11 22 33 44
+     *   [4..5]     uint16BE(chunk.length + 10)
+     *   [6..7]     uint16BE(slotIndex)          (1 = Main, 2 = Card)
+     *   [8..11]    uint32BE(totalImageBytes)    (10000 = 0x00002710)
+     *   [12..13]   uint16BE(packetNumber)       (1-based: 1..N)
+     *   [14..15]   uint16BE(chunk.length)
+     *   [16..15+N] chunk bytes
+     *   [16+N..19+N] 55 66 77 88
+     *   [20+N..21+N] uint16LE(crc16Modbus)
+     */
+    function buildImagePacket(chunk, slotIndex, totalBytes, packetNumber) {
+      const N = chunk.length;
+      const pkt = new Uint8Array(22 + N);
+      const view = new DataView(pkt.buffer);
+
+      pkt[0] = 0x11; pkt[1] = 0x22; pkt[2] = 0x33; pkt[3] = 0x44;
+      view.setUint16(4, N + 10, false);       // Big-Endian
+      view.setUint16(6, slotIndex, false);    // Big-Endian
+      view.setUint32(8, totalBytes, false);   // Big-Endian
+      view.setUint16(12, packetNumber, false);// Big-Endian (1-based)
+      view.setUint16(14, N, false);           // Big-Endian
+
+      pkt.set(chunk, 16);
+
+      const tailOff = 16 + N;
+      pkt[tailOff]     = 0x55;
+      pkt[tailOff + 1] = 0x66;
+      pkt[tailOff + 2] = 0x77;
+      pkt[tailOff + 3] = 0x88;
+
+      const crc = crc16Modbus(pkt, tailOff + 4);
+      pkt[tailOff + 4] = crc & 0xff;          // Little-Endian low byte
+      pkt[tailOff + 5] = (crc >>> 8) & 0xff;  // Little-Endian high byte
+      return pkt;
+    }
+
+    /**
+     * Parses a 12-byte device ACK notification on 0xFFF6 (from p4.a):
+     *   11 22 33 44 | 01 | <code> | 55 66 77 88 | <crcL> <crcH>
+     */
+    function parseAckNotification(bytes) {
+      if (!bytes || bytes.length < 12) return null;
+      for (let i = 0; i <= bytes.length - 12; i++) {
+        if (
+          bytes[i] === 0x11 && bytes[i + 1] === 0x22 &&
+          bytes[i + 2] === 0x33 && bytes[i + 3] === 0x44 &&
+          bytes[i + 4] === 0x01 &&
+          bytes[i + 6] === 0x55 && bytes[i + 7] === 0x66 &&
+          bytes[i + 8] === 0x77 && bytes[i + 9] === 0x88
+        ) {
+          const rxCrc = (bytes[i + 10] & 0xff) | ((bytes[i + 11] & 0xff) << 8);
+          const calcCrc = crc16Modbus(bytes.subarray(i, i + 10));
+          if (rxCrc !== calcCrc) {
+            return { validCrc: false, code: bytes[i + 5], rxCrc, calcCrc };
+          }
+          return {
+            validCrc: true,
+            code: bytes[i + 5],
+            codeName: RESPONSE_CODES[bytes[i + 5]] || `Unknown(0x${bytes[i + 5].toString(16)})`
+          };
+        }
+      }
+      return null;
+    }
+
+    /**
+     * Checks BleManager.parseProductString() encryption threshold:
+     *   P30 -> encrypted if last 2 version components > 22 (e.g. P30-v0.2.1 => 21 => false!)
+     *   P31 -> encrypted if > 16
+     *   P40 -> encrypted (true)
+     */
+    function checkFirmwareEncryption(verStr) {
+      if (!verStr) return { encrypted: false };
+      const m = verStr.match(/P(\d+).*?v(\d+(?:\.\d+)+)/i);
+      if (!m) return { encrypted: false };
+      const prod = parseInt(m[1], 10);
+      const parts = m[2].split(".");
+      if (parts.length < 2) return { encrypted: false };
+      const subVer = parseInt(parts[parts.length - 2] + parts[parts.length - 1], 10);
+      let encrypted = false;
+      if (prod === 30) encrypted = subVer > 22;
+      else if (prod === 31) encrypted = subVer > 16;
+      else if (prod === 40) encrypted = true;
+      return { prod, subVer, encrypted };
+    }
+
+    // BLE State
+    let bleDevice = null;
+    let gattServer = null;
+    let writeCharFFF5 = null;
+    let notifyCharFFF6 = null;
+    let pendingAckResolver = null;
+    let isTransferring = false;
+
+    function logBle(msg) {
+      const box = document.getElementById("logBox");
+      const ts = new Date().toLocaleTimeString("en-GB", { hour12: false });
+      box.textContent += `\n[${ts}] ${msg}`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function toHex(u8, max = 24) {
+      const slice = u8.subarray(0, max);
+      const s = Array.from(slice, (b) => b.toString(16).padStart(2, "0").toUpperCase()).join(" ");
+      return u8.length > max ? `${s} … (${u8.length}B)` : s;
+    }
+
+    function updateBleUiConnected(connected, devName = "") {
+      const pill = document.getElementById("bleStatusPill");
+      const txt = document.getElementById("bleStatusText");
+      const btn = document.getElementById("connectBtn");
+      if (connected) {
+        pill.classList.add("connected");
+        txt.textContent = devName || "PhotoTag Connected";
+        btn.innerHTML = "<span>Connected ✓ (Tap to Reconnect)</span>";
+      } else {
+        pill.classList.remove("connected");
+        txt.textContent = "Disconnected";
+        btn.innerHTML = "<span>1. Wake Tag &amp; Connect BLE</span>";
+      }
+    }
+
+    function onNotifyFFF6(event) {
+      const dv = event.target.value;
+      const bytes = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+      logBle(`RX FFF6: ${toHex(bytes)}`);
+      const parsed = parseAckNotification(bytes);
+      if (parsed && pendingAckResolver) {
+        const resolve = pendingAckResolver;
+        pendingAckResolver = null;
+        resolve(parsed);
+      }
+    }
+
+    async function findCharacteristicsAcrossServices(server) {
+      let services = [];
+      try {
+        services = await server.getPrimaryServices();
+      } catch (_) {
+        // Bluefy / iOS fallback: probe candidate Primary Service UUIDs individually
+      }
+      const candidateServiceUUIDs = [0xfff0, 0xd42d, 0xffe0, 0x180a, 0x180f];
+      for (const uuid of candidateServiceUUIDs) {
+        try {
+          const svc = await server.getPrimaryService(uuid);
+          if (svc && !services.some((s) => s.uuid === svc.uuid)) {
+            services.push(svc);
+          }
+        } catch (_) {}
+      }
+
+      let cFFF5 = null, cFFF6 = null, c2A28 = null, c2A19 = null;
+      for (const svc of services) {
+        let chars = [];
+        try {
+          chars = await svc.getCharacteristics();
+        } catch (_) {
+          for (const cu of [0xfff5, 0xfff6, 0x2a28, 0x2a19]) {
+            try {
+              const c = await svc.getCharacteristic(cu);
+              if (c) chars.push(c);
+            } catch (_) {}
+          }
+        }
+        for (const ch of chars) {
+          const u = ch.uuid.toLowerCase();
+          if (u.includes("fff5")) cFFF5 = ch;
+          else if (u.includes("fff6")) cFFF6 = ch;
+          else if (u.includes("2a28")) c2A28 = ch;
+          else if (u.includes("2a19")) c2A19 = ch;
+        }
+      }
+      return { cFFF5, cFFF6, c2A28, c2A19 };
+    }
+
+    async function connectPhotoTag() {
+      if (!navigator.bluetooth) {
+        alert("Web Bluetooth is not supported in this browser.\n• Android: Use Google Chrome.\n• iPhone: Use 'Bluefy – Web BLE Browser' from the App Store.");
+        return false;
+      }
+
+      try {
+        const acceptAll = document.getElementById("acceptAllBle").checked;
+        const optionalServices = [
+          0xfff0, 0xd42d, 0xffe0, 0x180a, 0x180f,
+          "0000fff0-0000-1000-8000-00805f9b34fb",
+          "0000d42d-0000-1000-8000-00805f9b34fb"
+        ];
+        const reqOpts = acceptAll
+          ? { acceptAllDevices: true, optionalServices }
+          : {
+              filters: [
+                { namePrefix: "Photo" },
+                { namePrefix: "photo" },
+                { services: [0xd42d] },
+                { services: [0xfff0] }
+              ],
+              optionalServices
+            };
+
+        logBle("Opening Web Bluetooth picker...");
+        bleDevice = await navigator.bluetooth.requestDevice(reqOpts);
+        bleDevice.addEventListener("gattserverdisconnected", () => {
+          logBle("BLE device disconnected.");
+          writeCharFFF5 = null;
+          notifyCharFFF6 = null;
+          updateBleUiConnected(false);
+        });
+
+        logBle(`Connecting GATT to "${bleDevice.name || bleDevice.id}"...`);
+        gattServer = await bleDevice.gatt.connect();
+
+        const { cFFF5, cFFF6, c2A28, c2A19 } = await findCharacteristicsAcrossServices(gattServer);
+        if (!cFFF5 || !cFFF6) {
+          throw new Error("Could not find PhotoTag characteristics FFF5 / FFF6. Make sure you pressed the PhotoTag button to wake it.");
+        }
+
+        writeCharFFF5 = cFFF5;
+        notifyCharFFF6 = cFFF6;
+
+        logBle(`Found FFF5 (write=${cFFF5.properties.write}, writeNoResp=${cFFF5.properties.writeWithoutResponse}) & FFF6 (notify=${cFFF6.properties.notify})`);
+        await notifyCharFFF6.startNotifications();
+        notifyCharFFF6.addEventListener("characteristicvaluechanged", onNotifyFFF6);
+        logBle("Subscribed to FFF6 ACK notifications.");
+
+        // Read optional Firmware Version (2A28)
+        if (c2A28) {
+          try {
+            const dv = await c2A28.readValue();
+            const fw = new TextDecoder().decode(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)).replace(/\0/g, "").trim();
+            const fwCheck = checkFirmwareEncryption(fw);
+            const fwPill = document.getElementById("fwPill");
+            fwPill.style.display = "inline-flex";
+            if (fwCheck.encrypted) {
+              fwPill.className = "pill warn";
+              fwPill.textContent = `FW: ${fw} (Encrypted!)`;
+              logBle(`WARNING: Firmware "${fw}" enables native packet encryption (isParKey=true). Plain writes may be ignored.`);
+            } else {
+              fwPill.className = "pill connected";
+              fwPill.textContent = `FW: ${fw} ✓`;
+              logBle(`Firmware "${fw}" verified unencrypted (isParKey=false).`);
+            }
+          } catch (e) {
+            logBle(`Note: Could not read 2A28 firmware string (${e.message})`);
+          }
+        }
+
+        // Read optional Battery Level (2A19)
+        if (c2A19) {
+          try {
+            const dv = await c2A19.readValue();
+            const bat = dv.getUint8(0);
+            const batPill = document.getElementById("batPill");
+            batPill.style.display = "inline-flex";
+            batPill.textContent = `🔋 ${bat}%`;
+            logBle(`Battery level: ${bat}%`);
+          } catch (_) {}
+        }
+
+        updateBleUiConnected(true, bleDevice.name || "Phototag");
+        showToast("Connected to PhotoTag!");
+        return true;
+      } catch (err) {
+        logBle(`Connect error: ${err.message}`);
+        showToast(err.message);
+        return false;
+      }
+    }
+
+    async function writeBlePacket(characteristic, packet) {
+      const mode = document.getElementById("writeMode").value;
+      if (mode === "noresp" || (mode === "auto" && characteristic.properties.writeWithoutResponse)) {
+        if (characteristic.writeValueWithoutResponse) {
+          await characteristic.writeValueWithoutResponse(packet);
+          return;
+        }
+      }
+      if (characteristic.writeValueWithResponse) {
+        await characteristic.writeValueWithResponse(packet);
+      } else {
+        await characteristic.writeValue(packet);
+      }
+    }
+
+    function waitForAck(timeoutMs = 5000) {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          pendingAckResolver = null;
+          reject(new Error("ACK timeout (5s)"));
+        }, timeoutMs);
+
+        pendingAckResolver = (parsed) => {
+          clearTimeout(timer);
+          resolve(parsed);
+        };
+      });
+    }
+
+    async function uploadWidgetToTag() {
+      if (isTransferring) return;
+      if (!gattServer || !gattServer.connected || !writeCharFFF5) {
+        const ok = await connectPhotoTag();
+        if (!ok) return;
+      }
+
+      renderCurrentWidget();
+      const packedImage = pack2BitImage(currentIndices); // 10,000 bytes
+      const slotIndex = parseInt(document.getElementById("slotIndex").value, 10) || 1;
+      const chunkSize = parseInt(document.getElementById("chunkSize").value, 10) || 200;
+      const totalBytes = packedImage.length; // 10000
+      const totalPackets = Math.ceil(totalBytes / chunkSize);
+
+      const progWrap = document.getElementById("progressWrap");
+      const progBar = document.getElementById("progressBar");
+      const progLabel = document.getElementById("progressLabel");
+      const progPct = document.getElementById("progressPct");
+      const uploadBtn = document.getElementById("uploadBtn");
+
+      isTransferring = true;
+      uploadBtn.disabled = true;
+      progWrap.classList.add("active");
+      progBar.style.width = "0%";
+      logBle(`Starting upload: ${totalBytes} bytes in ${totalPackets} packets (slot=${slotIndex}, chunk=${chunkSize}B)...`);
+
+      try {
+        for (let pktIdx = 0; pktIdx < totalPackets; pktIdx++) {
+          const offset = pktIdx * chunkSize;
+          const end = Math.min(totalBytes, offset + chunkSize);
+          const chunk = packedImage.subarray(offset, end);
+          const pktNum = pktIdx + 1;
+          const packet = buildImagePacket(chunk, slotIndex, totalBytes, pktNum);
+
+          let success = false;
+          for (let attempt = 0; attempt <= 3; attempt++) {
+            const ackPromise = waitForAck(5000);
+            if (pktIdx === 0 || pktIdx === totalPackets - 1 || attempt > 0) {
+              logBle(`TX #${pktNum}/${totalPackets} (try ${attempt + 1}): ${toHex(packet, 18)}`);
+            }
+            await writeBlePacket(writeCharFFF5, packet);
+            try {
+              const ack = await ackPromise;
+              if (!ack.validCrc) {
+                logBle(`WARN #${pktNum}: ACK CRC mismatch (rx=0x${ack.rxCrc.toString(16)}, calc=0x${ack.calcCrc.toString(16)})`);
+              } else if (ack.code === 1) {
+                success = true;
+                break;
+              } else {
+                logBle(`WARN #${pktNum}: Device returned ${ack.codeName} (0x${ack.code.toString(16)})`);
+              }
+            } catch (timeoutErr) {
+              logBle(`WARN #${pktNum}: ${timeoutErr.message} (retry ${attempt + 1}/3)`);
+            }
+          }
+
+          if (!success) {
+            throw new Error(`Transfer failed on packet ${pktNum}/${totalPackets} after 3 retries.`);
+          }
+
+          const pct = Math.round((pktNum / totalPackets) * 100);
+          progBar.style.width = `${pct}%`;
+          progLabel.textContent = pktNum === totalPackets
+            ? "Refreshing E-Ink screen..."
+            : `Packet ${pktNum}/${totalPackets} ACKed`;
+          progPct.textContent = `${pct}%`;
+        }
+
+        logBle("Upload 100% complete! PhotoTag E-Ink display is refreshing.");
+        showToast("Widget pushed! E-Ink refreshing...");
+      } catch (err) {
+        logBle(`ERROR: ${err.message}`);
+        progLabel.textContent = err.message;
+        showToast(err.message);
+      } finally {
+        isTransferring = false;
+        uploadBtn.disabled = false;
+      }
+    }
+
+    /* =========================================================================
+     * 5. UI WIRING, PRESETS & APPLE SHORTCUTS URL PARAMETER SYNC
+     * ========================================================================= */
+    function switchTemplate(tpl) {
+      activeTemplate = tpl;
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tpl === tpl);
+      });
+      document.querySelectorAll(".tpl-pane").forEach((p) => {
+        p.classList.toggle("active", p.id === `pane-${tpl}`);
+      });
+      renderCurrentWidget();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTemplate(btn.dataset.tpl));
+    });
+
+    document.querySelectorAll(".prio-toggle").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        btn.classList.toggle("hot");
+        renderCurrentWidget();
+      });
+    });
+
+    document.getElementById("fillTodayBtn").addEventListener("click", () => {
+      const now = new Date();
+      const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+      const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+      document.getElementById("tasksTitle").value = days[now.getDay()];
+      document.getElementById("tasksDate").value = `${months[now.getMonth()]} ${now.getDate()}`;
+      renderCurrentWidget();
+    });
+
+    const STATUS_PRESETS = {
+      dnd:     { banner: "DO NOT DISTURB", head: "DEEP FOCUS",  sub: "Heads down work",    foot: "MESSAGE ON SLACK", theme: "red" },
+      meeting: { banner: "ON AIR • BUSY",  head: "IN MEETING",  sub: "Video call active",  foot: "KNOCK IF URGENT",  theme: "red" },
+      focus:   { banner: "SPRINT MODE",    head: "FLOW STATE",  sub: "Building & shipping",foot: "BACK AT 16:00",    theme: "poster" },
+      free:    { banner: "OPEN DESK",      head: "AVAILABLE",   sub: "Come say hello!",    foot: "FREE TO CHAT",     theme: "black" }
+    };
+
+    document.querySelectorAll("[data-status-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = STATUS_PRESETS[btn.dataset.statusPreset];
+        if (!p) return;
+        document.getElementById("stBanner").value = p.banner;
+        document.getElementById("stHeadline").value = p.head;
+        document.getElementById("stSub").value = p.sub;
+        document.getElementById("stFooter").value = p.foot;
+        document.getElementById("stTheme").value = p.theme;
+        renderCurrentWidget();
+      });
+    });
+
+    const QR_PRESETS = {
+      ice:   { head: "IF FOUND • SCAN ME", qr: "tel:+4915100000000",                 foot: "CALL OWNER • THANK YOU", theme: "red" },
+      vcard: { head: "CONTACT ME",         qr: "mailto:hello@example.com",           foot: "SCAN TO EMAIL",          theme: "black" },
+      wifi:  { head: "GUEST WI-FI",        qr: "WIFI:S:HomeNetwork;T:WPA;P:secret;;",foot: "SCAN TO JOIN WI-FI",     theme: "yellow" }
+    };
+
+    document.querySelectorAll("[data-qr-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = QR_PRESETS[btn.dataset.qrPreset];
+        if (!p) return;
+        document.getElementById("qrHeader").value = p.head;
+        document.getElementById("qrPayload").value = p.qr;
+        document.getElementById("qrFooter").value = p.foot;
+        document.getElementById("qrTheme").value = p.theme;
+        renderCurrentWidget();
+      });
+    });
+
+    document.getElementById("imgMode").addEventListener("change", (e) => {
+      document.getElementById("uploadControls").style.display = e.target.value === "upload" ? "flex" : "none";
+      renderCurrentWidget();
+    });
+
+    document.getElementById("imgFileInput").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          uploadedImg = img;
+          document.getElementById("imgMode").value = "upload";
+          document.getElementById("uploadControls").style.display = "flex";
+          renderCurrentWidget();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Live re-render on any input change
+    document.querySelectorAll("input, textarea, select").forEach((el) => {
+      el.addEventListener("input", renderCurrentWidget);
+      el.addEventListener("change", renderCurrentWidget);
+    });
+
+    document.getElementById("connectBtn").addEventListener("click", connectPhotoTag);
+    document.getElementById("uploadBtn").addEventListener("click", uploadWidgetToTag);
+    document.getElementById("clearLogBtn").addEventListener("click", () => {
+      document.getElementById("logBox").textContent = "Log cleared.";
+    });
+
+    document.getElementById("downloadPngBtn").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.download = `phototag-${activeTemplate}-200x200.png`;
+      a.href = previewCanvas.toDataURL("image/png");
+      a.click();
+    });
+
+    function buildShortcutUrl() {
+      const u = new URL(window.location.href.split("?")[0]);
+      const p = u.searchParams;
+      p.set("tpl", activeTemplate);
+      p.set("slot", document.getElementById("slotIndex").value);
+
+      if (activeTemplate === "tasks") {
+        p.set("title", document.getElementById("tasksTitle").value);
+        p.set("date", document.getElementById("tasksDate").value);
+        p.set("theme", document.getElementById("tasksTheme").value);
+        p.set("foot", document.getElementById("tasksFooter").value);
+        for (let i = 1; i <= 4; i++) {
+          const t = document.getElementById(`t${i}Text`).value;
+          if (t) p.set(`t${i}`, t);
+          if (document.getElementById(`t${i}Done`).checked) p.set(`d${i}`, "1");
+          if (document.getElementById(`t${i}Hot`).classList.contains("hot")) p.set(`hot${i}`, "1");
+        }
+      } else if (activeTemplate === "status") {
+        p.set("banner", document.getElementById("stBanner").value);
+        p.set("head", document.getElementById("stHeadline").value);
+        p.set("sub", document.getElementById("stSub").value);
+        p.set("foot", document.getElementById("stFooter").value);
+        p.set("theme", document.getElementById("stTheme").value);
+      } else if (activeTemplate === "qr") {
+        p.set("head", document.getElementById("qrHeader").value);
+        p.set("qr", document.getElementById("qrPayload").value);
+        p.set("foot", document.getElementById("qrFooter").value);
+        p.set("theme", document.getElementById("qrTheme").value);
+      }
+      return u.toString();
+    }
+
+    document.getElementById("copyUrlBtn").addEventListener("click", async () => {
+      const url = buildShortcutUrl();
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast("Shortcut URL copied to clipboard!");
+      } catch (_) {
+        prompt("Copy this Shortcut URL:", url);
+      }
+    });
+
+    function loadFromUrlParams() {
+      const p = new URLSearchParams(window.location.search);
+      if (!p.toString()) return;
+
+      if (p.has("slot")) document.getElementById("slotIndex").value = p.get("slot");
+      const tpl = p.get("tpl") || (p.has("task1") || p.has("t1") ? "tasks" : "tasks");
+
+      if (tpl === "tasks") {
+        if (p.has("title")) document.getElementById("tasksTitle").value = p.get("title");
+        if (p.has("date")) document.getElementById("tasksDate").value = p.get("date");
+        if (p.has("theme")) document.getElementById("tasksTheme").value = p.get("theme");
+        if (p.has("foot")) document.getElementById("tasksFooter").value = p.get("foot");
+        if (p.has("t1") || p.has("task1")) {
+          for (let i = 1; i <= 4; i++) {
+            document.getElementById(`t${i}Text`).value = p.get(`t${i}`) || p.get(`task${i}`) || "";
+            document.getElementById(`t${i}Done`).checked = p.get(`d${i}`) === "1";
+            document.getElementById(`t${i}Hot`).classList.toggle("hot", p.get(`hot${i}`) === "1");
+          }
+        }
+      } else if (tpl === "status") {
+        if (p.has("banner")) document.getElementById("stBanner").value = p.get("banner");
+        if (p.has("head")) document.getElementById("stHeadline").value = p.get("head");
+        if (p.has("sub")) document.getElementById("stSub").value = p.get("sub");
+        if (p.has("foot")) document.getElementById("stFooter").value = p.get("foot");
+        if (p.has("theme")) document.getElementById("stTheme").value = p.get("theme");
+      } else if (tpl === "qr") {
+        if (p.has("head")) document.getElementById("qrHeader").value = p.get("head");
+        if (p.has("qr")) document.getElementById("qrPayload").value = p.get("qr");
+        if (p.has("foot")) document.getElementById("qrFooter").value = p.get("foot");
+        if (p.has("theme")) document.getElementById("qrTheme").value = p.get("theme");
+      } else if (tpl === "test" || tpl === "photo") {
+        switchTemplate("photo");
+        return;
+      }
+      switchTemplate(["tasks", "status", "qr", "photo"].includes(tpl) ? tpl : "tasks");
+    }
+
+    // Initialize
+    loadFromUrlParams();
+    renderCurrentWidget();
+  </script>
+</body>
+</html>
