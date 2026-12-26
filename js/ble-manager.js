@@ -210,7 +210,7 @@ export class PhotoTagBleManager {
   }
 
   async uploadImage(packedImage, { slotIndex = 1, chunkSize = 200, writeMode = "auto" } = {}) {
-    if (this.isTransferring) return;
+    if (this.isTransferring) return false;
     const totalBytes = packedImage.length; // 10000
     const totalPackets = Math.ceil(totalBytes / chunkSize);
 
@@ -261,10 +261,12 @@ export class PhotoTagBleManager {
 
       this.onLog("Upload 100% complete! PhotoTag E-Ink display is refreshing.");
       this.onToast("Widget pushed! E-Ink refreshing...");
+      return true;
     } catch (err) {
       this.onLog(`ERROR: ${err.message}`);
       this.onProgress({ active: true, label: err.message });
       this.onToast(err.message);
+      return false;
     } finally {
       this.isTransferring = false;
     }

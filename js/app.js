@@ -6,6 +6,21 @@ import { PhotoTagBleManager } from "./ble-manager.js";
 import { renderActiveWidget } from "./widgets/index.js";
 import { drawSelectionOverlay } from "./widgets/photo.js";
 import { initCanvasGestures } from "./canvas-gestures.js";
+import {
+  loadAppState,
+  saveAppState,
+  clearAppState,
+  captureSlotSnapshot,
+  captureBleSettings,
+  applyBleSettings,
+  applySlotSnapshot,
+  putPhotoRecord,
+  getPhotoRecord,
+  deletePhotoRecord,
+  listPhotoProfiles,
+  clearAllPhotoRecords,
+  loadImageFromDataUrl
+} from "./storage.js";
 
 const rawCanvas = document.createElement("canvas");
 rawCanvas.width = 200;
@@ -20,6 +35,9 @@ const state = {
   iceDisplayMode: "qr",      // "qr" | "text"
   photoSourceMode: "calib",  // "calib" | "upload"
   uploadedImg: null,
+  uploadedImgDataUrl: null,
+  uploadedImgName: "",
+  photoProfileId: null,
   imgOffsetX: 0,
   imgOffsetY: 0,
   imgTextX: 100,
@@ -28,6 +46,129 @@ const state = {
   lastPhotoBox: null,
   currentIndices: new Uint8Array(200 * 200)
 };
+
+// Persistence state: slot snapshots are ONLY saved when uploaded to the PhotoTag
+const defaultSlotSnapshot = captureSlotSnapshot(state);
+let activeSlot = document.getElementById("slotIndex").value || "1";
+const appStore = {
+  activeSlot,
+  ble: captureBleSettings(),
+  slots: {
+    "1": null,
+    "2": null
+  }
+};
+
+function saveMetaState() {
+  appStore.activeSlot = activeSlot;
+  appStore.ble = captureBleSettings();
+  saveAppState(appStore);
+}
+
+async function saveUploadedSlotProfile(slotKey) {
+  appStore.activeSlot = slotKey;
+  appStore.ble = captureBleSettings();
+  appStore.slots[slotKey] = captureSlotSnapshot(state);
+  saveAppState(appStore);
+
+  if (state.photoSourceMode === "upload" && state.uploadedImgDataUrl) {
+    await putPhotoRecord({
+      id: `slot_${slotKey}_current`,
+      name: state.uploadedImgName,
+      dataUrl: state.uploadedImgDataUrl,
+      isSlotAuto: true,
+      updatedAt: Date.now()
+    });
+  }
+}
+
+function syncTabAndModeButtons() {
+  document.querySelectorAll(".tab-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tpl === state.activeTemplate);
+  });
+  document.querySelectorAll(".tpl-pane").forEach((p) => {
+    p.classList.toggle("active", p.id === `pane-${state.activeTemplate}`);
+  });
+  document.getElementById("iceModeQrBtn").classList.toggle("active", state.iceDisplayMode === "qr");
+  document.getElementById("iceModeTextBtn").classList.toggle("active", state.iceDisplayMode === "text");
+  document.getElementById("qrModeControls").style.display = state.iceDisplayMode === "qr" ? "block" : "none";
+  document.getElementById("iceTextControls").style.display = state.iceDisplayMode === "text" ? "block" : "none";
+  document.getElementById("modeCalibBtn").classList.toggle("active", state.photoSourceMode === "calib");
+  document.getElementById("modeUploadBtn").classList.toggle("active", state.photoSourceMode === "upload");
+  document.getElementById("uploadControls").style.display = state.photoSourceMode === "upload" ? "flex" : "none";
+}
+
+async function refreshPhotoProfileDropdown(selectedId = "") {
+  const select = document.getElementById("photoProfileSelect");
+  if (!select) return;
+  const profiles = await listPhotoProfiles();
+  select.innerHTML = "";
+  const emptyOpt = document.createElement("option");
+  emptyOpt.value = "";
+  emptyOpt.textContent = profiles.length ? "— Select saved profile —" : "— No saved profiles —";
+  select.appendChild(emptyOpt);
+  for (const prof of profiles) {
+    const opt = document.createElement("option");
+    opt.value = prof.id;
+    opt.textContent = prof.name || "Untitled Photo";
+    select.appendChild(opt);
+  }
+  select.value = selectedId && profiles.some((p) => p.id === selectedId) ? selectedId : "";
+}
+
+async function loadSlotPhotoFromDb(slotKey, preferredProfileId) {
+  let rec = null;
+  if (preferredProfileId) {
+    rec = await getPhotoRecord(preferredProfileId);
+  }
+  if (!rec) {
+    rec = await getPhotoRecord(`slot_${slotKey}_current`);
+  }
+  if (rec && rec.dataUrl) {
+    try {
+      const img = await loadImageFromDataUrl(rec.dataUrl);
+      if (activeSlot !== slotKey) return; // slot changed while loading
+      state.uploadedImg = img;
+      state.uploadedImgDataUrl = rec.dataUrl;
+      state.uploadedImgName = rec.name || "";
+      renderCurrentWidget();
+    } catch (_) {
+      state.uploadedImg = null;
+      state.uploadedImgDataUrl = null;
+    }
+  } else if (activeSlot === slotKey) {
+    state.uploadedImg = null;
+    state.uploadedImgDataUrl = null;
+    state.uploadedImgName = "";
+    renderCurrentWidget();
+  }
+}
+
+async function restoreActiveSlotProfile(showFeedback = false) {
+  applySlotSnapshot(appStore.slots[activeSlot], state, defaultSlotSnapshot);
+  syncTabAndModeButtons();
+  state.uploadedImg = null;
+  state.uploadedImgDataUrl = null;
+  state.uploadedImgName = "";
+
+  const profSelect = document.getElementById("photoProfileSelect");
+  if (profSelect) profSelect.value = state.photoProfileId || "";
+
+  renderCurrentWidget();
+  await loadSlotPhotoFromDb(activeSlot, state.photoProfileId);
+  if (showFeedback) {
+    showToast(appStore.slots[activeSlot]
+      ? `Restored Slot ${activeSlot} saved profile`
+      : `Slot ${activeSlot} has no saved upload yet — reset to defaults`);
+  }
+}
+
+function switchActiveSlot(newSlot) {
+  if (newSlot === activeSlot) return;
+  activeSlot = newSlot;
+  saveMetaState();
+  showToast(`Switched to Slot ${activeSlot}`);
+}
 
 function logBle(msg) {
   const box = document.getElementById("logBox");
@@ -268,18 +409,145 @@ document.getElementById("imgFileInput").addEventListener("change", (e) => {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
+    const dataUrl = reader.result;
     const img = new Image();
     img.onload = () => {
       state.uploadedImg = img;
+      state.uploadedImgDataUrl = dataUrl;
+      state.uploadedImgName = file.name.replace(/\.[^.]+$/, "");
+      state.photoProfileId = null;
       state.imgOffsetX = 0;
       state.imgOffsetY = 0;
       document.getElementById("imgZoom").value = "1";
       document.getElementById("imgRot").value = "0";
+      document.getElementById("photoProfileSelect").value = "";
       setPhotoSourceMode("upload");
     };
-    img.src = reader.result;
+    img.src = dataUrl;
   };
   reader.readAsDataURL(file);
+});
+
+document.getElementById("savePhotoProfileBtn").addEventListener("click", async () => {
+  if (!state.uploadedImgDataUrl) {
+    showToast("Upload a custom image first");
+    return;
+  }
+  const suggested = state.uploadedImgName || `Photo ${new Date().toLocaleDateString()}`;
+  const name = prompt("Save photo profile as:", suggested);
+  if (!name || !name.trim()) return;
+
+  const id = `prof_${Date.now()}`;
+  const settings = {
+    imgFit: document.getElementById("imgFit").value,
+    imgDither: document.getElementById("imgDither").value,
+    imgZoom: document.getElementById("imgZoom").value,
+    imgRot: document.getElementById("imgRot").value,
+    imgCaption: document.getElementById("imgCaption").value,
+    imgTextPos: document.getElementById("imgTextPos").value,
+    imgTextStyle: document.getElementById("imgTextStyle").value,
+    imgBgStyle: document.getElementById("imgBgStyle").value,
+    imgTextSize: document.getElementById("imgTextSize").value,
+    imgOffsetX: state.imgOffsetX,
+    imgOffsetY: state.imgOffsetY,
+    imgTextX: state.imgTextX,
+    imgTextY: state.imgTextY
+  };
+
+  const ok = await putPhotoRecord({
+    id,
+    name: name.trim(),
+    dataUrl: state.uploadedImgDataUrl,
+    settings,
+    isSlotAuto: false,
+    updatedAt: Date.now()
+  });
+
+  if (ok) {
+    state.photoProfileId = id;
+    state.uploadedImgName = name.trim();
+    await refreshPhotoProfileDropdown(id);
+    showToast(`Saved profile "${name.trim()}"`);
+  } else {
+    showToast("Could not save profile (storage unavailable)");
+  }
+});
+
+document.getElementById("photoProfileSelect").addEventListener("change", async (e) => {
+  const id = e.target.value;
+  if (!id) {
+    state.photoProfileId = null;
+    return;
+  }
+  const rec = await getPhotoRecord(id);
+  if (!rec || !rec.dataUrl) {
+    showToast("Saved profile not found");
+    return;
+  }
+  try {
+    const img = await loadImageFromDataUrl(rec.dataUrl);
+    state.uploadedImg = img;
+    state.uploadedImgDataUrl = rec.dataUrl;
+    state.uploadedImgName = rec.name || "";
+    state.photoProfileId = id;
+
+    if (rec.settings) {
+      const s = rec.settings;
+      for (const k of ["imgFit", "imgDither", "imgZoom", "imgRot", "imgCaption", "imgTextPos", "imgTextStyle", "imgBgStyle", "imgTextSize"]) {
+        const el = document.getElementById(k);
+        if (el && s[k] !== undefined) el.value = s[k];
+      }
+      state.imgOffsetX = typeof s.imgOffsetX === "number" ? s.imgOffsetX : 0;
+      state.imgOffsetY = typeof s.imgOffsetY === "number" ? s.imgOffsetY : 0;
+      state.imgTextX = typeof s.imgTextX === "number" ? s.imgTextX : 100;
+      state.imgTextY = typeof s.imgTextY === "number" ? s.imgTextY : 182;
+    }
+
+    setPhotoSourceMode("upload");
+    showToast(`Loaded "${rec.name}"`);
+  } catch (_) {
+    showToast("Failed to load saved image");
+  }
+});
+
+document.getElementById("deletePhotoProfileBtn").addEventListener("click", async () => {
+  const sel = document.getElementById("photoProfileSelect");
+  const id = sel.value;
+  if (!id) return;
+  const label = sel.options[sel.selectedIndex]?.textContent || "this profile";
+  if (!confirm(`Delete saved photo profile "${label}"?`)) return;
+
+  await deletePhotoRecord(id);
+  if (state.photoProfileId === id) {
+    state.photoProfileId = null;
+  }
+  await refreshPhotoProfileDropdown("");
+  showToast("Deleted saved profile");
+});
+
+document.getElementById("slotIndex").addEventListener("change", (e) => {
+  switchActiveSlot(e.target.value);
+});
+
+document.getElementById("restoreSlotBtn").addEventListener("click", () => {
+  restoreActiveSlotProfile(true);
+});
+
+document.getElementById("resetSavedDataBtn").addEventListener("click", async () => {
+  if (!confirm("Reset all saved slot data and photo profiles back to defaults?")) return;
+  clearAppState();
+  await clearAllPhotoRecords();
+  appStore.slots["1"] = null;
+  appStore.slots["2"] = null;
+  state.uploadedImg = null;
+  state.uploadedImgDataUrl = null;
+  state.uploadedImgName = "";
+  state.photoProfileId = null;
+  applySlotSnapshot(defaultSlotSnapshot, state, defaultSlotSnapshot);
+  syncTabAndModeButtons();
+  await refreshPhotoProfileDropdown("");
+  renderCurrentWidget();
+  showToast("Reset to defaults");
 });
 
 function rotatePhotoBy(deltaDeg) {
@@ -315,6 +583,7 @@ document.getElementById("imgTextPos").addEventListener("change", (e) => {
 initCanvasGestures(previewCanvas, state, renderCurrentWidget);
 
 document.querySelectorAll("input, textarea, select").forEach((el) => {
+  if (el.id === "slotIndex" || el.id === "photoProfileSelect" || el.id === "imgFileInput") return;
   el.addEventListener("input", renderCurrentWidget);
   el.addEventListener("change", renderCurrentWidget);
 });
@@ -340,7 +609,11 @@ document.getElementById("uploadBtn").addEventListener("click", async () => {
     const slotIndex = parseInt(document.getElementById("slotIndex").value, 10) || 1;
     const chunkSize = parseInt(document.getElementById("chunkSize").value, 10) || 200;
     const writeMode = document.getElementById("writeMode").value;
-    await bleManager.uploadImage(packedImage, { slotIndex, chunkSize, writeMode });
+    const ok = await bleManager.uploadImage(packedImage, { slotIndex, chunkSize, writeMode });
+    if (ok) {
+      await saveUploadedSlotProfile(String(slotIndex));
+      showToast(`Saved Slot ${slotIndex} profile!`);
+    }
   } finally {
     uploadBtn.disabled = false;
   }
@@ -472,6 +745,37 @@ function loadFromUrlParams() {
   switchTemplate(["tasks", "status", "qr", "photo"].includes(tpl) ? tpl : "tasks");
 }
 
-// Initialize
-loadFromUrlParams();
-renderCurrentWidget();
+// Initialize: restore localStorage (per-slot) -> apply URL overrides -> load IndexedDB photo
+async function initApp() {
+  const saved = loadAppState();
+  if (saved) {
+    if (saved.ble) applyBleSettings(saved.ble);
+    if (saved.slots && typeof saved.slots === "object") {
+      appStore.slots["1"] = saved.slots["1"] || null;
+      appStore.slots["2"] = saved.slots["2"] || null;
+    }
+    if (saved.activeSlot === "1" || saved.activeSlot === "2") {
+      activeSlot = saved.activeSlot;
+      document.getElementById("slotIndex").value = activeSlot;
+    }
+    applySlotSnapshot(appStore.slots[activeSlot], state, defaultSlotSnapshot);
+    syncTabAndModeButtons();
+  }
+
+  // URL query parameters (e.g. Apple Shortcuts) override saved state
+  const params = new URLSearchParams(window.location.search);
+  if (params.has("slot") && (params.get("slot") === "1" || params.get("slot") === "2")) {
+    activeSlot = params.get("slot");
+    document.getElementById("slotIndex").value = activeSlot;
+    applySlotSnapshot(appStore.slots[activeSlot], state, defaultSlotSnapshot);
+    syncTabAndModeButtons();
+  }
+  loadFromUrlParams();
+
+  renderCurrentWidget();
+
+  await refreshPhotoProfileDropdown(state.photoProfileId || "");
+  await loadSlotPhotoFromDb(activeSlot, state.photoProfileId);
+}
+
+initApp();
