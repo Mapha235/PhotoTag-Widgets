@@ -1,9 +1,11 @@
 # PhotoTag Widget Studio
 
-A lightweight, zero-dependency Web Bluetooth companion app ([index.html](./index.html)) for pushing custom **200 × 200 4-color E-Ink** productivity widgets (Daily Tasks, Focus/Status Badges, crisp QR/ICE cards, and dithered photos) to the **GREENMNKY PhotoTag** without modifying firmware or interfering with **Apple Find My**.
+A lightweight, zero-dependency Web Bluetooth companion app ([index.html](./index.html)) for pushing custom **200 × 200 4-color E-Ink** productivity widgets (Daily Tasks, Focus/Status Badges, crisp QR/ICE cards, and dithered photos) to the **GREENMNKY PhotoTag** without modifying firmware or interfering with **Apple Find My** or **Google Find Hub**.
 
 - **Verified Hardware / Firmware:** `Phototag` (`P30-v0.2.1`, 1.54" 200 × 200 Black / White / Yellow / Red E-Ink)
-- **Protocol Specification:** [planning/ble-protocol-spec.md](./planning/ble-protocol-spec.md)
+- **Project Structure:** [docs/project-structure.md](./docs/project-structure.md)
+
+> **Disclaimer:** This is an independent, unofficial interoperability tool and is not affiliated with, endorsed by, or supported by GREENMNKY, Apple, or any third-party hardware/software vendor. All trademarks belong to their respective owners and are used descriptively to indicate compatibility.
 
 > **Important — Do Not Update Tag Firmware:**
 > Firmware `P30-v0.2.1` uses plain, unencrypted BLE GATT writes. Newer OTA firmware versions (`> v0.2.2`) enable proprietary packet encryption (`libdeiakcore.so`). Do **not** run firmware updates inside the official PhotoTag app.
@@ -28,7 +30,7 @@ Web Bluetooth requires either `https://` or `http://localhost`. Using `adb rever
    ```powershell
    adb reverse tcp:8080 tcp:8080
    ```
-3. Start a local web server in `c:\Dev\PhotoTag`:
+3. Start a local web server in `<project-root>`:
    ```powershell
    python -m http.server 8080
    ```
@@ -78,11 +80,11 @@ If your PC or Mac has Bluetooth LE:
 
 ---
 
-## 4. iPhone 11 Pro Setup (Apple Find My + Bluefy + Shortcuts)
+## 4. iPhone Setup (Apple Find My + Bluefy + Shortcuts)
 
 Safari on iOS does not expose Web Bluetooth, so iOS uses the free **Bluefy** Web BLE browser alongside native **Apple Find My**:
 
-1. **Pair Tracking First:** Pair the PhotoTag in **Apple Find My** on the iPhone 11 Pro so location tracking binds to the recipient's Apple ID.
+1. **Pair Tracking First:** Pair the PhotoTag in **Apple Find My** on the iPhone so location tracking binds to the recipient's Apple ID.
 2. **Install Bluefy:** Download **Bluefy – Web BLE Browser** from the iOS App Store.
 3. **Open Widget Studio:** Open your `https://<your-username>.github.io/<your-repo>/` URL in Bluefy (bookmark it for quick access).
 4. **Dual-Slot Workflow:** Under **PhotoTag Slot & BLE Transfer Options**, you can push widgets to **Slot 1 (Main Screen)** or **Slot 2 (Card Screen)** so a personal photo or ICE QR code stays in one slot while daily tasks update in the other.

@@ -1,8 +1,18 @@
-# Exclude proprietary APK and raw Bluetooth HCI captures from version control / GitHub Pages
+# Exclude proprietary binaries, decompiler outputs, secrets, and raw BLE captures
 *.apk
+*.ipa
 *.dex
+*.jar
+*.so
+*.dll
+*.exe
+*.log
+.env
+.env.*
 logs/
 misc/
-*.log
+jadx/
+decompiled/
+out/
 .vscode/
 .agents/
