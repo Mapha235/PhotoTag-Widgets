@@ -69,7 +69,7 @@
         <button id="uploadBtn" class="btn-primary" type="button">
           <span>2. Push Widget to E-Ink</span>
         </button>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="actions-pair">
           <button id="copyUrlBtn" class="btn-secondary" type="button">Copy Shortcut URL</button>
           <button id="downloadPngBtn" class="btn-secondary" type="button">Save 200px PNG</button>
         </div>
@@ -301,7 +301,7 @@
                   <span>Rotate</span>
                   <span id="imgRotVal" class="range-val">0°</span>
                 </div>
-                <div style="display:grid; grid-template-columns:auto 1fr auto auto; gap:6px; align-items:center;">
+                <div class="rotate-controls">
                   <button type="button" id="imgRotLeftBtn" class="btn-mini" title="Rotate -90°">↺ 90°</button>
                   <input type="range" id="imgRot" min="-180" max="180" step="1" value="0" />
                   <button type="button" id="imgRotRightBtn" class="btn-mini" title="Rotate +90°">↻ 90°</button>
@@ -408,7 +408,7 @@
                 <option value="resp">Force Write With Response (0x12)</option>
               </select>
             </label>
-            <label class="checkbox-inline" style="padding-top:18px;">
+            <label class="checkbox-inline ble-inline">
               <input type="checkbox" id="acceptAllBle" />
               <span>Show all BLE devices in picker</span>
             </label>
