@@ -438,6 +438,70 @@
       border-color: var(--accent);
     }
 
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .range-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+
+    .range-val {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .btn-mini {
+      padding: 6px 10px;
+      font-size: 0.75rem;
+      border-radius: 7px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .btn-mini:hover {
+      border-color: var(--accent);
+    }
+
+    .source-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .source-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border-radius: 9px;
+    }
+
+    .source-btn.active {
+      background: rgba(250, 204, 21, 0.16);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    #previewCanvas.draggable {
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #previewCanvas.draggable:active {
+      cursor: grabbing;
+    }
+
     .task-row {
       display: grid;
       grid-template-columns: auto 1fr auto;
@@ -631,7 +695,7 @@
           <button id="downloadPngBtn" class="btn-secondary" type="button">Save 200px PNG</button>
         </div>
       </div>
-      <p class="hint" style="text-align:center;">
+      <p id="previewHint" class="hint" style="text-align:center;">
         Press the physical button on the PhotoTag to wake BLE before tapping Connect.
       </p>
     </section>
@@ -641,9 +705,9 @@
       <section class="card">
         <div class="tabs" role="tablist">
           <button class="tab-btn active" data-tpl="tasks" type="button">Tasks</button>
-          <button class="tab-btn" data-tpl="status" type="button">Focus</button>
+          <button class="tab-btn" data-tpl="status" type="button">Status</button>
           <button class="tab-btn" data-tpl="qr" type="button">QR / ICE</button>
-          <button class="tab-btn" data-tpl="photo" type="button">Test / Img</button>
+          <button class="tab-btn" data-tpl="photo" type="button">Image</button>
         </div>
 
         <!-- 1. TASKS TEMPLATE -->
@@ -768,12 +832,10 @@
         <div id="pane-photo" class="tpl-pane" style="margin-top:14px;">
           <div class="section-title"><span>4-Color Calibration &amp; Image Dither</span></div>
           <div class="field-grid">
-            <label>Source Mode
-              <select id="imgMode">
-                <option value="calib">4-Color Hardware Calibration Pattern (Recommended 1st Test)</option>
-                <option value="upload">Custom Image / Photo (4-Color Floyd-Steinberg Dither)</option>
-              </select>
-            </label>
+            <div class="source-btn-row">
+              <button type="button" id="modeCalibBtn" class="source-btn active">Test Image</button>
+              <button type="button" id="modeUploadBtn" class="source-btn">Custom Image</button>
+            </div>
             <div id="uploadControls" style="display:none; flex-direction:column; gap:10px;">
               <label>Choose Image File
                 <input type="file" id="imgFileInput" accept="image/*" />
@@ -792,9 +854,85 @@
                   </select>
                 </label>
               </div>
-              <label>Optional Overlay Label (leave blank for none)
-                <input type="text" id="imgCaption" value="" placeholder="Optional bottom caption..." maxlength="22" />
+
+              <label>
+                <span class="range-header"><span>Zoom</span><span id="imgZoomVal" class="range-val">1.00×</span></span>
+                <input type="range" id="imgZoom" min="0.5" max="3" step="0.05" value="1" />
               </label>
+
+              <div>
+                <div class="range-header" style="font-size:0.75rem; font-weight:600; color:var(--muted); margin-bottom:4px;">
+                  <span>Rotate</span>
+                  <span id="imgRotVal" class="range-val">0°</span>
+                </div>
+                <div style="display:grid; grid-template-columns:auto 1fr auto auto; gap:6px; align-items:center;">
+                  <button type="button" id="imgRotLeftBtn" class="btn-mini" title="Rotate -90°">↺ 90°</button>
+                  <input type="range" id="imgRot" min="-180" max="180" step="1" value="0" />
+                  <button type="button" id="imgRotRightBtn" class="btn-mini" title="Rotate +90°">↻ 90°</button>
+                  <button type="button" id="imgResetTransformBtn" class="btn-mini" title="Reset zoom, position &amp; rotation">Reset</button>
+                </div>
+              </div>
+
+              <label>Add Text Overlay (leave blank for none)
+                <input type="text" id="imgCaption" value="" placeholder="Optional text overlay..." maxlength="36" />
+              </label>
+              <div class="row-2">
+                <label>Selected Element
+                  <select id="imgSelectedEl">
+                    <option value="photo">Photo (Drag / Pinch)</option>
+                    <option value="text">Text (Drag / Pinch)</option>
+                    <option value="none">None (Hide Border)</option>
+                  </select>
+                </label>
+                <label>Text Position Preset
+                  <select id="imgTextPos">
+                    <option value="bottom">Bottom</option>
+                    <option value="top">Top</option>
+                    <option value="center">Center</option>
+                    <option value="custom">Custom (Dragged)</option>
+                  </select>
+                </label>
+              </div>
+              <div class="row-2">
+                <label>Text Style
+                  <select id="imgTextStyle">
+                    <optgroup label="Outlined (High Contrast)">
+                      <option value="black-outline" selected>Black (White Outline)</option>
+                      <option value="white-outline">White (Black Outline)</option>
+                      <option value="yellow-outline">Yellow (Black Outline)</option>
+                      <option value="red-outline">Red (White Outline)</option>
+                    </optgroup>
+                    <optgroup label="Solid (No Outline)">
+                      <option value="black">Black</option>
+                      <option value="white">White</option>
+                      <option value="yellow">Yellow</option>
+                      <option value="red">Red</option>
+                    </optgroup>
+                  </select>
+                </label>
+                <label>Background Style
+                  <select id="imgBgStyle">
+                    <option value="transparent" selected>Transparent</option>
+                    <optgroup label="Full-Width Bar (200px)">
+                      <option value="full-black">Full Bar • Black</option>
+                      <option value="full-white">Full Bar • White</option>
+                      <option value="full-yellow">Full Bar • Yellow</option>
+                      <option value="full-red">Full Bar • Red</option>
+                    </optgroup>
+                    <optgroup label="Fitted Box / Pill">
+                      <option value="pill-black">Pill • Black</option>
+                      <option value="pill-white">Pill • White</option>
+                      <option value="pill-yellow">Pill • Yellow</option>
+                      <option value="pill-red">Pill • Red</option>
+                    </optgroup>
+                  </select>
+                </label>
+              </div>
+              <label>
+                <span class="range-header"><span>Text Size</span><span id="imgTextSizeVal" class="range-val">16px</span></span>
+                <input type="range" id="imgTextSize" min="10" max="42" step="1" value="16" />
+              </label>
+              <p class="hint">Tap Photo or Text in the preview to select it. Drag with 1 finger to move, or pinch with 2 fingers to zoom/resize.</p>
             </div>
             <p class="hint">
               The Calibration Pattern verifies all four 2-bit color indices (<code>00</code> Black, <code>01</code> White, <code>10</code> Yellow, <code>11</code> Red) and <code>TOP ↑</code> orientation on your PhotoTag.
@@ -1008,6 +1146,7 @@
       }
 
       previewCtx.putImageData(out, 0, 0);
+      drawSelectionOverlay();
       document.getElementById("pctBlack").textContent = Math.round((counts[0] / 40000) * 100) + "%";
       document.getElementById("pctWhite").textContent = Math.round((counts[1] / 40000) * 100) + "%";
       document.getElementById("pctYellow").textContent = Math.round((counts[2] / 40000) * 100) + "%";
@@ -1318,7 +1457,48 @@
      * 3. WIDGET CANVAS RENDERERS (200 × 200 PX)
      * ========================================================================= */
     let activeTemplate = "tasks";
+    let photoSourceMode = "calib"; // "calib" | "upload"
     let uploadedImg = null;
+    let imgOffsetX = 0;
+    let imgOffsetY = 0;
+    let imgTextX = 100;
+    let imgTextY = 182;
+    let lastTextBox = null;  // { x, y, w, h } on 200x200 canvas
+    let lastPhotoBox = null; // { cx, cy, w, h, rotRad } on 200x200 canvas
+
+    function drawSelectionOverlay() {
+      if (activeTemplate !== "photo" || photoSourceMode !== "upload" || !uploadedImg) {
+        return;
+      }
+      const sel = document.getElementById("imgSelectedEl").value;
+      if (sel === "none") return;
+
+      previewCtx.save();
+      previewCtx.strokeStyle = "#38bdf8";
+      previewCtx.lineWidth = 1.5;
+      previewCtx.setLineDash([4, 3]);
+
+      if (sel === "text" && lastTextBox) {
+        const b = lastTextBox;
+        previewCtx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+        previewCtx.setLineDash([]);
+        previewCtx.fillStyle = "#38bdf8";
+        for (const [hx, hy] of [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]]) {
+          previewCtx.fillRect(hx - 2.5, hy - 2.5, 5, 5);
+        }
+      } else if (sel === "photo" && lastPhotoBox) {
+        const p = lastPhotoBox;
+        previewCtx.translate(p.cx, p.cy);
+        previewCtx.rotate(p.rotRad);
+        previewCtx.strokeRect(-p.w / 2 + 0.5, -p.h / 2 + 0.5, p.w - 1, p.h - 1);
+        previewCtx.setLineDash([]);
+        previewCtx.fillStyle = "#38bdf8";
+        for (const [hx, hy] of [[-p.w / 2, -p.h / 2], [p.w / 2, -p.h / 2], [-p.w / 2, p.h / 2], [p.w / 2, p.h / 2]]) {
+          previewCtx.fillRect(hx - 2.5, hy - 2.5, 5, 5);
+        }
+      }
+      previewCtx.restore();
+    }
 
     function fitText(ctx, text, maxWidth, startPx, minPx, weight = "800") {
       let px = startPx;
@@ -1618,8 +1798,7 @@
     }
 
     function renderCalibrationOrImage(ctx) {
-      const mode = document.getElementById("imgMode").value;
-      if (mode === "calib" || !uploadedImg) {
+      if (photoSourceMode === "calib" || !uploadedImg) {
         // 4-Color Hardware Calibration Test Pattern
         // Top-Left: Black (00), Top-Right: White (01)
         // Bottom-Left: Yellow (10), Bottom-Right: Red (11)
@@ -1673,47 +1852,119 @@
         return false; // crisp quantize
       }
 
-      // Uploaded photo
+      // Uploaded photo with zoom, drag-to-position, rotation & customizable text overlay
       const fit = document.getElementById("imgFit").value;
       const useDither = document.getElementById("imgDither").value === "dither";
+      const zoom = parseFloat(document.getElementById("imgZoom").value) || 1;
+      const rotDeg = parseFloat(document.getElementById("imgRot").value) || 0;
+      const rotRad = (rotDeg * Math.PI) / 180;
       const caption = document.getElementById("imgCaption").value.trim();
+      const textStyle = document.getElementById("imgTextStyle").value;
+      const bgStyle = document.getElementById("imgBgStyle").value;
+      const textSize = parseInt(document.getElementById("imgTextSize").value, 10) || 16;
+
+      document.getElementById("imgZoomVal").textContent = `${zoom.toFixed(2)}×`;
+      document.getElementById("imgRotVal").textContent = `${Math.round(rotDeg)}°`;
+      document.getElementById("imgTextSizeVal").textContent = `${textSize}px`;
 
       ctx.fillStyle = DRAW.WHITE;
       ctx.fillRect(0, 0, 200, 200);
 
       const iw = uploadedImg.width;
       const ih = uploadedImg.height;
-      let dx = 0, dy = 0, dw = 200, dh = 200;
-      if (fit === "cover") {
-        const scale = Math.max(200 / iw, 200 / ih);
-        dw = iw * scale;
-        dh = ih * scale;
-        dx = (200 - dw) / 2;
-        dy = (200 - dh) / 2;
-      } else {
-        const scale = Math.min(200 / iw, 200 / ih);
-        dw = iw * scale;
-        dh = ih * scale;
-        dx = (200 - dw) / 2;
-        dy = (200 - dh) / 2;
-      }
+      const baseScale = fit === "cover"
+        ? Math.max(200 / iw, 200 / ih)
+        : Math.min(200 / iw, 200 / ih);
+      const dw = iw * baseScale * zoom;
+      const dh = ih * baseScale * zoom;
+
+      lastPhotoBox = { cx: 100 + imgOffsetX, cy: 100 + imgOffsetY, w: dw, h: dh, rotRad };
+
+      ctx.save();
+      ctx.translate(100 + imgOffsetX, 100 + imgOffsetY);
+      ctx.rotate(rotRad);
       ctx.filter = "contrast(1.12) saturate(1.2)";
-      ctx.drawImage(uploadedImg, dx, dy, dw, dh);
+      ctx.drawImage(uploadedImg, -dw / 2, -dh / 2, dw, dh);
+      ctx.restore();
       ctx.filter = "none";
 
+      lastTextBox = null;
       if (caption) {
-        ctx.fillStyle = DRAW.BLACK;
-        ctx.fillRect(0, 174, 200, 26);
-        ctx.fillStyle = DRAW.YELLOW;
+        const TEXT_MAP = {
+          "black-outline":  { fg: DRAW.BLACK,  stroke: DRAW.WHITE },
+          "white-outline":  { fg: DRAW.WHITE,  stroke: DRAW.BLACK },
+          "yellow-outline": { fg: DRAW.YELLOW, stroke: DRAW.BLACK },
+          "red-outline":    { fg: DRAW.RED,    stroke: DRAW.WHITE },
+          "black":          { fg: DRAW.BLACK,  stroke: null },
+          "white":          { fg: DRAW.WHITE,  stroke: null },
+          "yellow":         { fg: DRAW.YELLOW, stroke: null },
+          "red":            { fg: DRAW.RED,    stroke: null }
+        };
+        const BG_MAP = {
+          "transparent": { bg: null,        fullWidth: false },
+          "full-black":  { bg: DRAW.BLACK,  fullWidth: true },
+          "full-white":  { bg: DRAW.WHITE,  fullWidth: true },
+          "full-yellow": { bg: DRAW.YELLOW, fullWidth: true },
+          "full-red":    { bg: DRAW.RED,    fullWidth: true },
+          "pill-black":  { bg: DRAW.BLACK,  fullWidth: false },
+          "pill-white":  { bg: DRAW.WHITE,  fullWidth: false },
+          "pill-yellow": { bg: DRAW.YELLOW, fullWidth: false },
+          "pill-red":    { bg: DRAW.RED,    fullWidth: false }
+        };
+        const ts = TEXT_MAP[textStyle] || TEXT_MAP["black-outline"];
+        const bs = BG_MAP[bgStyle] || BG_MAP["transparent"];
+        const posPreset = document.getElementById("imgTextPos").value;
+        const px = fitText(ctx, caption, 188, textSize, 9, "900");
+        ctx.font = `900 ${px}px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif`;
+        const textW = Math.ceil(ctx.measureText(caption).width);
+        const boxH = Math.max(22, px + 10);
+
+        let drawY = imgTextY;
+        if (bs.fullWidth) {
+          if (posPreset === "top") drawY = Math.round(boxH / 2);
+          else if (posPreset === "bottom") drawY = Math.round(200 - boxH / 2);
+          else if (posPreset === "center") drawY = 100;
+          else drawY = Math.max(Math.round(boxH / 2), Math.min(Math.round(200 - boxH / 2), Math.round(imgTextY)));
+        }
+
+        const boxW = bs.fullWidth ? 200 : Math.min(196, textW + 16);
+        const bx = bs.fullWidth ? 0 : Math.round(imgTextX - boxW / 2);
+        const by = Math.round(drawY - boxH / 2);
+        lastTextBox = { x: bx, y: by, w: boxW, h: boxH };
+
+        if (bs.bg) {
+          ctx.fillStyle = bs.bg;
+          ctx.fillRect(bx, by, boxW, boxH);
+        }
+
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        fitText(ctx, caption.toUpperCase(), 188, 13, 10, "900");
-        ctx.fillText(caption.toUpperCase(), 100, 187);
+        const textDrawX = bs.fullWidth && posPreset !== "custom" ? 100 : imgTextX;
+        if (ts.stroke) {
+          ctx.lineWidth = 3;
+          ctx.lineJoin = "round";
+          ctx.strokeStyle = ts.stroke;
+          ctx.strokeText(caption, textDrawX, drawY + 1);
+        }
+        ctx.fillStyle = ts.fg;
+        ctx.fillText(caption, textDrawX, drawY + 1);
       }
       return useDither;
     }
 
+    function updatePreviewDragState() {
+      const canDrag = activeTemplate === "photo" && photoSourceMode === "upload" && !!uploadedImg;
+      previewCanvas.classList.toggle("draggable", canDrag);
+      const hint = document.getElementById("previewHint");
+      if (hint) {
+        hint.textContent = canDrag
+          ? "Tap element to select • Drag to move • Pinch or scroll to zoom."
+          : "Press the physical button on the PhotoTag to wake BLE before tapping Connect.";
+      }
+    }
+
     function renderCurrentWidget() {
+      updatePreviewDragState();
       rawCtx.save();
       let useDither = false;
       if (activeTemplate === "tasks") {
@@ -2216,9 +2467,23 @@
       });
     });
 
-    document.getElementById("imgMode").addEventListener("change", (e) => {
-      document.getElementById("uploadControls").style.display = e.target.value === "upload" ? "flex" : "none";
+    function setPhotoSourceMode(mode) {
+      photoSourceMode = mode;
+      document.getElementById("modeCalibBtn").classList.toggle("active", mode === "calib");
+      document.getElementById("modeUploadBtn").classList.toggle("active", mode === "upload");
+      document.getElementById("uploadControls").style.display = mode === "upload" ? "flex" : "none";
       renderCurrentWidget();
+    }
+
+    document.getElementById("modeCalibBtn").addEventListener("click", () => {
+      setPhotoSourceMode("calib");
+    });
+
+    document.getElementById("modeUploadBtn").addEventListener("click", () => {
+      setPhotoSourceMode("upload");
+      if (!uploadedImg) {
+        document.getElementById("imgFileInput").click();
+      }
     });
 
     document.getElementById("imgFileInput").addEventListener("change", (e) => {
@@ -2229,14 +2494,180 @@
         const img = new Image();
         img.onload = () => {
           uploadedImg = img;
-          document.getElementById("imgMode").value = "upload";
-          document.getElementById("uploadControls").style.display = "flex";
-          renderCurrentWidget();
+          imgOffsetX = 0;
+          imgOffsetY = 0;
+          document.getElementById("imgZoom").value = "1";
+          document.getElementById("imgRot").value = "0";
+          setPhotoSourceMode("upload");
         };
         img.src = reader.result;
       };
       reader.readAsDataURL(file);
     });
+
+    function rotatePhotoBy(deltaDeg) {
+      const rotEl = document.getElementById("imgRot");
+      let next = (parseFloat(rotEl.value) || 0) + deltaDeg;
+      while (next > 180) next -= 360;
+      while (next < -180) next += 360;
+      rotEl.value = String(Math.round(next));
+      renderCurrentWidget();
+    }
+
+    document.getElementById("imgRotLeftBtn").addEventListener("click", () => rotatePhotoBy(-90));
+    document.getElementById("imgRotRightBtn").addEventListener("click", () => rotatePhotoBy(90));
+    document.getElementById("imgResetTransformBtn").addEventListener("click", () => {
+      imgOffsetX = 0;
+      imgOffsetY = 0;
+      imgTextX = 100;
+      imgTextY = 182;
+      document.getElementById("imgZoom").value = "1";
+      document.getElementById("imgRot").value = "0";
+      document.getElementById("imgTextPos").value = "bottom";
+      renderCurrentWidget();
+    });
+
+    document.getElementById("imgTextPos").addEventListener("change", (e) => {
+      const v = e.target.value;
+      if (v === "top") { imgTextX = 100; imgTextY = 18; }
+      else if (v === "center") { imgTextX = 100; imgTextY = 100; }
+      else if (v === "bottom") { imgTextX = 100; imgTextY = 182; }
+      renderCurrentWidget();
+    });
+
+    // Multi-touch pinch-to-zoom + element selection + drag-to-reposition on #previewCanvas
+    const activePointers = new Map();
+    let dragMode = null; // "single" | "pinch"
+    let dragTarget = "photo";
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let dragStartValX = 0;
+    let dragStartValY = 0;
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+
+    function clientToCanvas(clientX, clientY) {
+      const rect = previewCanvas.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / (rect.width || 200)) * 200,
+        y: ((clientY - rect.top) / (rect.height || 200)) * 200
+      };
+    }
+
+    function hitTestElement(cx, cy) {
+      if (lastTextBox && cx >= lastTextBox.x && cx <= lastTextBox.x + lastTextBox.w && cy >= lastTextBox.y && cy <= lastTextBox.y + lastTextBox.h) {
+        return "text";
+      }
+      return "photo";
+    }
+
+    function getPinchDistance() {
+      const pts = Array.from(activePointers.values());
+      if (pts.length < 2) return 0;
+      return Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    }
+
+    previewCanvas.addEventListener("pointerdown", (e) => {
+      if (!previewCanvas.classList.contains("draggable")) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try { previewCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+
+      if (activePointers.size === 1) {
+        const pt = clientToCanvas(e.clientX, e.clientY);
+        const hit = hitTestElement(pt.x, pt.y);
+        document.getElementById("imgSelectedEl").value = hit;
+        dragTarget = hit;
+        dragMode = "single";
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        if (hit === "text") {
+          dragStartValX = imgTextX;
+          dragStartValY = imgTextY;
+        } else {
+          dragStartValX = imgOffsetX;
+          dragStartValY = imgOffsetY;
+        }
+        renderCurrentWidget();
+      } else if (activePointers.size === 2) {
+        dragMode = "pinch";
+        const sel = document.getElementById("imgSelectedEl").value;
+        dragTarget = sel === "text" && lastTextBox ? "text" : "photo";
+        pinchStartDist = getPinchDistance() || 1;
+        pinchStartScale = dragTarget === "text"
+          ? (parseFloat(document.getElementById("imgTextSize").value) || 16)
+          : (parseFloat(document.getElementById("imgZoom").value) || 1);
+      }
+    });
+
+    previewCanvas.addEventListener("pointermove", (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (dragMode === "pinch" && activePointers.size >= 2) {
+        const dist = getPinchDistance();
+        const ratio = dist / (pinchStartDist || 1);
+        if (dragTarget === "text") {
+          const nextSize = Math.max(10, Math.min(42, Math.round(pinchStartScale * ratio)));
+          document.getElementById("imgTextSize").value = String(nextSize);
+        } else {
+          const nextZoom = Math.max(0.5, Math.min(3, pinchStartScale * ratio));
+          document.getElementById("imgZoom").value = nextZoom.toFixed(2);
+        }
+        renderCurrentWidget();
+      } else if (dragMode === "single" && activePointers.size === 1) {
+        const rect = previewCanvas.getBoundingClientRect();
+        const dx = ((e.clientX - dragStartX) / (rect.width || 200)) * 200;
+        const dy = ((e.clientY - dragStartY) / (rect.height || 200)) * 200;
+        if (dragTarget === "text") {
+          imgTextX = Math.max(8, Math.min(192, dragStartValX + dx));
+          imgTextY = Math.max(8, Math.min(192, dragStartValY + dy));
+          document.getElementById("imgTextPos").value = "custom";
+        } else {
+          imgOffsetX = dragStartValX + dx;
+          imgOffsetY = dragStartValY + dy;
+        }
+        renderCurrentWidget();
+      }
+    });
+
+    function endPhotoPointer(e) {
+      activePointers.delete(e.pointerId);
+      try { previewCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      if (activePointers.size === 0) {
+        dragMode = null;
+      } else if (activePointers.size === 1) {
+        const rem = Array.from(activePointers.values())[0];
+        dragMode = "single";
+        dragStartX = rem.x;
+        dragStartY = rem.y;
+        if (dragTarget === "text") {
+          dragStartValX = imgTextX;
+          dragStartValY = imgTextY;
+        } else {
+          dragStartValX = imgOffsetX;
+          dragStartValY = imgOffsetY;
+        }
+      }
+    }
+    previewCanvas.addEventListener("pointerup", endPhotoPointer);
+    previewCanvas.addEventListener("pointercancel", endPhotoPointer);
+
+    previewCanvas.addEventListener("wheel", (e) => {
+      if (!previewCanvas.classList.contains("draggable")) return;
+      e.preventDefault();
+      const sel = document.getElementById("imgSelectedEl").value;
+      if (sel === "text" && lastTextBox) {
+        const sizeEl = document.getElementById("imgTextSize");
+        const cur = parseInt(sizeEl.value, 10) || 16;
+        sizeEl.value = String(Math.max(10, Math.min(42, cur + (e.deltaY < 0 ? 1 : -1))));
+      } else {
+        const zoomEl = document.getElementById("imgZoom");
+        const cur = parseFloat(zoomEl.value) || 1;
+        const next = Math.max(0.5, Math.min(3, cur + (e.deltaY < 0 ? 0.1 : -0.1)));
+        zoomEl.value = next.toFixed(2);
+      }
+      renderCurrentWidget();
+    }, { passive: false });
 
     // Live re-render on any input change
     document.querySelectorAll("input, textarea, select").forEach((el) => {
@@ -2251,9 +2682,17 @@
     });
 
     document.getElementById("downloadPngBtn").addEventListener("click", () => {
+      // Export clean 200x200 image without preview selection border
+      const prevSel = document.getElementById("imgSelectedEl").value;
+      document.getElementById("imgSelectedEl").value = "none";
+      renderCurrentWidget();
+      const dataUrl = previewCanvas.toDataURL("image/png");
+      document.getElementById("imgSelectedEl").value = prevSel;
+      renderCurrentWidget();
+
       const a = document.createElement("a");
       a.download = `phototag-${activeTemplate}-200x200.png`;
-      a.href = previewCanvas.toDataURL("image/png");
+      a.href = dataUrl;
       a.click();
     });
 
