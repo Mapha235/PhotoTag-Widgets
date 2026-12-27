@@ -87,7 +87,7 @@ Safari on iOS does not expose Web Bluetooth, so iOS uses the free **Bluefy** Web
 1. **Pair Tracking First:** Pair the PhotoTag in **Apple Find My** on the iPhone so location tracking binds to the recipient's Apple ID.
 2. **Install Bluefy:** Download **Bluefy – Web BLE Browser** from the iOS App Store.
 3. **Open Widget Studio:** Open your `https://<your-username>.github.io/<your-repo>/` URL in Bluefy (bookmark it for quick access).
-4. **Dual-Slot Workflow:** Use the **Target PhotoTag Slot** dropdown directly under the preview to switch between **Slot 1 (Main Screen)** and **Slot 2 (Card Screen)** so a personal photo or ICE QR code stays in one slot while daily tasks update in the other. Slots are saved automatically on successful upload; click **Restore** next to the dropdown to reload a slot's last uploaded state.
+4. **Dual-Slot Workflow:** Under **PhotoTag Slot & BLE Transfer Options**, you can push widgets to **Slot 1 (Main Screen)** or **Slot 2 (Card Screen)** so a personal photo or ICE QR code stays in one slot while daily tasks update in the other.
 5. **Optional Apple Shortcuts Automation:** Pass Reminders or Calendar events via URL query parameters and open the URL in Bluefy:
    - **Tasks:** `?tpl=tasks&title=TODAY&date=DEC+26&t1=Ship+roadmap&hot1=1&t2=Dentist+14:00&t3=Pick+up+parcel`
    - **Focus Badge:** `?tpl=status&banner=DO+NOT+DISTURB&head=DEEP+FOCUS&sub=Heads+down&foot=BACK+15:30&theme=red`
@@ -101,6 +101,6 @@ Safari on iOS does not expose Web Bluetooth, so iOS uses the free **Bluefy** Web
 - **`Phototag` does not appear in the Bluetooth picker:**
   - Make sure the official **PhotoTag** app is force-closed (a BLE peripheral only advertises when not already connected).
   - Press the physical button on the PhotoTag right before tapping **Connect**.
-  - If needed, open **iPhone & Connection Guide (Bluefy + Shortcuts)** under **1. Wake Tag & Connect BLE** and check **Show all BLE devices in picker**.
+  - If needed, check **Show all BLE devices in picker** under *PhotoTag Slot & BLE Transfer Options*.
 - **Transfer stalls or fails on iOS / Bluefy:**
-  - Open **Upload & BLE Transfer Options** directly under **2. Upload Widget to E-Ink**, change **BLE Payload Chunk Size** from `200 Bytes` to **`160 Bytes (iOS MTU Safe)`**, and retry.
+  - Under *PhotoTag Slot & BLE Transfer Options*, change **BLE Payload Chunk Size** from `200 Bytes` to **`160 Bytes (iOS MTU Safe)`** and retry.
