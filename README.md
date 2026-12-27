@@ -1,6 +1,6 @@
 # PhotoTag Widget Studio
 
-A lightweight, zero-dependency Web Bluetooth companion app ([index.html](./index.html)) for pushing custom **200 × 200 4-color E-Ink** productivity widgets (Daily Tasks, Focus/Status Badges, crisp QR/ICE cards, and dithered photos) to the **GREENMNKY PhotoTag** without modifying firmware or interfering with **Apple Find My** or **Google Find Hub**.
+A lightweight, zero-dependency Web Bluetooth companion app ([index.html](./index.html)) for pushing custom **200 × 200 4-color E-Ink** productivity widgets (Daily Tasks, Status Badges, QR codes, text-based ICE emergency cards, and dithered custom images) to the **GREENMNKY PhotoTag** without modifying firmware or interfering with **Apple Find My** or **Google Find Hub**.
 
 - **Verified Hardware / Firmware:** `Phototag` (`P30-v0.2.1`, 1.54" 200 × 200 Black / White / Yellow / Red E-Ink)
 - **Project Structure:** [docs/project-structure.md](./docs/project-structure.md)
@@ -12,9 +12,17 @@ A lightweight, zero-dependency Web Bluetooth companion app ([index.html](./index
 
 ---
 
+## Features
+- **4 Widget Tabs:** `Tasks`, `Status`, `QR / ICE` (QR Code **or** eye-readable **ICE Text Card**), and `Image` (4-Color Calibration Pattern or Custom Image upload).
+- **Custom Image Editor:** Separate **Image Editing** and **Text Editing** sections, multi-line text overlay with independent text/background styles (transparent, fitted pill, or full-width bar), mobile **pinch-to-zoom & two-finger twist-to-rotate**, desktop **corner-handle resize & edge-drag rotation**, and named **Saved Photo Profiles** stored locally in `IndexedDB`.
+- **Dual-Slot Persistence:** Uploaded widgets are saved per slot in `localStorage`/`IndexedDB` with optional Roman numeral **Slot Indicators** (`I` / `II`) placed in any corner.
+
+---
+
 ## Before Every BLE Connection
-1. **Disconnect the official PhotoTag app** (swipe it closed on your phone) so it does not hold an active BLE connection to the tag.
-2. **Press the physical button on the PhotoTag** right before tapping **Connect** — the tag sleeps to save its CR2032 battery and only advertises its BLE display service (`Phototag`) while awake.
+1. **Turn on Bluetooth** on your phone or PC and use a browser with **Web Bluetooth Low Energy (BLE)** support (**Google Chrome**, **Microsoft Edge**, or **Bluefy** on iPhone).
+2. **Disconnect the official PhotoTag app** *(only if you have it installed)* by swiping it closed so it does not hold an active BLE connection to the tag.
+3. **Press the physical button on the PhotoTag** right before tapping **Connect** — the tag sleeps to save its CR2032 battery and only advertises its BLE display service (`Phototag`) while awake.
 
 ---
 
@@ -39,11 +47,11 @@ Web Bluetooth requires either `https://` or `http://localhost`. Using `adb rever
    http://localhost:8080
    ```
 5. **Recommended First Test:**
-   - Switch to the **Image** tab (`4-Color Hardware Calibration Pattern`).
+   - Switch to the **Image** tab (`Test Image` / 4-Color Hardware Calibration Pattern).
    - Press the physical button on the PhotoTag to wake it.
-   - Tap **1. Wake Tag & Connect BLE** and select **`Phototag`**.
+   - Tap **Wake Tag & Connect BLE** and select **`Phototag`**.
    - Confirm the top status bar shows `FW: P30-v0.2.1 ✓` and battery percentage.
-   - Tap **2. Push Widget to E-Ink** — after 50 packets (`100%`), the E-Ink screen will flash and refresh with the 4-color test card.
+   - Tap **Upload Widget to E-Ink (Slot 1/2)** — after 50 packets (`100%`), the E-Ink screen will flash and refresh with the 4-color test card.
 
 ---
 
@@ -55,7 +63,7 @@ If your PC or Mac has Bluetooth LE:
    python -m http.server 8080
    ```
 2. Open **`http://localhost:8080`** in Chromium based browser such as **Google Chrome**, **Microsoft Edge**, **Brave**.
-3. Wake the PhotoTag, click **1. Wake Tag & Connect BLE**, and push your widget.
+3. Wake the PhotoTag, click **Wake Tag & Connect BLE**, and click **Upload Widget to E-Ink (Slot 1/2)**.
 
 ---
 
@@ -87,11 +95,14 @@ Safari on iOS does not expose Web Bluetooth, so iOS uses the free **Bluefy** Web
 1. **Pair Tracking First:** Pair the PhotoTag in **Apple Find My** on the iPhone so location tracking binds to the recipient's Apple ID.
 2. **Install Bluefy:** Download **Bluefy – Web BLE Browser** from the iOS App Store.
 3. **Open Widget Studio:** Open your `https://<your-username>.github.io/<your-repo>/` URL in Bluefy (bookmark it for quick access).
-4. **Dual-Slot Workflow:** Use the **Target PhotoTag Slot** dropdown directly under the preview to switch between **Slot 1 (Main Screen)** and **Slot 2 (Card Screen)** so a personal photo or ICE QR code stays in one slot while daily tasks update in the other. Slots are saved automatically on successful upload; click **Restore** next to the dropdown to reload a slot's last uploaded state.
+4. **Dual-Slot Workflow:**
+   - Under **Upload Options** (expanded by default), choose **Target PhotoTag Slot (Upload Destination)** (`Slot 1` or `Slot 2`) and optionally enable **Show Slot Indicator** (`I` / `II`) in any corner (`Top left`, `Top right`, `Bottom left`, `Bottom right`).
+   - Under the preview, **Preview Saved Profile**, **Restore**, and **Clear Saved Profiles** let you reload or clear previously uploaded slots (disabled on first-time setup until a widget is uploaded).
 5. **Optional Apple Shortcuts Automation:** Pass Reminders or Calendar events via URL query parameters and open the URL in Bluefy:
-   - **Tasks:** `?tpl=tasks&title=TODAY&date=DEC+26&t1=Ship+roadmap&hot1=1&t2=Dentist+14:00&t3=Pick+up+parcel`
-   - **Focus Badge:** `?tpl=status&banner=DO+NOT+DISTURB&head=DEEP+FOCUS&sub=Heads+down&foot=BACK+15:30&theme=red`
-   - **QR / ICE Card:** `?tpl=qr&head=IF+FOUND&qr=tel:+4915100000000&foot=CALL+OWNER&theme=red`
+   - **Tasks:** `?tpl=tasks&slot=1&pageNum=1&pagePos=bottom-right&title=TODAY&date=DEC+26&t1=Ship+roadmap&hot1=1&t2=Dentist+14:00&t3=Pick+up+parcel`
+   - **Status Badge:** `?tpl=status&banner=DO+NOT+DISTURB&head=DEEP+FOCUS&sub=Heads+down&foot=BACK+15:30&theme=red`
+   - **QR Code:** `?tpl=qr&mode=qr&head=IF+FOUND&qr=tel:+4915100000000&foot=CALL+OWNER&theme=red`
+   - **ICE Text Card:** `?tpl=qr&mode=text&head=MEDICAL+ALERT&theme=yellow&name=JANE+DOE&phone=+49+151+00000000&med=BLOOD:+O%2B&foot=CALL+NOW`
    *(You can also configure any widget in the UI and tap **Copy Shortcut URL** to get a ready-made link.)*
 
 ---
@@ -99,8 +110,8 @@ Safari on iOS does not expose Web Bluetooth, so iOS uses the free **Bluefy** Web
 ## Troubleshooting
 
 - **`Phototag` does not appear in the Bluetooth picker:**
-  - Make sure the official **PhotoTag** app is force-closed (a BLE peripheral only advertises when not already connected).
+  - Make sure **Bluetooth is turned on** and *(if installed)* the official **PhotoTag** app is force-closed (a BLE peripheral only advertises when not already connected).
   - Press the physical button on the PhotoTag right before tapping **Connect**.
-  - If needed, open **iPhone & Connection Guide (Bluefy + Shortcuts)** under **1. Wake Tag & Connect BLE** and check **Show all BLE devices in picker**.
+  - If needed, open **How to Connect & Device Guide** at the top of the page (auto-expanded on first-time setup) and check **Show all BLE devices in picker**.
 - **Transfer stalls or fails on iOS / Bluefy:**
-  - Open **Upload & BLE Transfer Options** directly under **2. Upload Widget to E-Ink**, change **BLE Payload Chunk Size** from `200 Bytes` to **`160 Bytes (iOS MTU Safe)`**, and retry.
+  - Open **BLE Transfer Options (Expert)** above **Upload Widget to E-Ink (Slot 1/2)**, change **BLE Payload Chunk Size** from `200 Bytes` to **`160 Bytes (iOS MTU Safe)`**, and retry.
