@@ -39,7 +39,7 @@ Web Bluetooth requires either `https://` or `http://localhost`. Using `adb rever
    http://localhost:8080
    ```
 5. **Recommended First Test:**
-   - Switch to the **Test / Img** tab (`4-Color Hardware Calibration Pattern`).
+   - Switch to the **Image** tab (`4-Color Hardware Calibration Pattern`).
    - Press the physical button on the PhotoTag to wake it.
    - Tap **1. Wake Tag & Connect BLE** and select **`Phototag`**.
    - Confirm the top status bar shows `FW: P30-v0.2.1 ✓` and battery percentage.
@@ -50,11 +50,11 @@ Web Bluetooth requires either `https://` or `http://localhost`. Using `adb rever
 ## 2. Run Locally on Desktop (Windows / macOS Chrome or Edge)
 
 If your PC or Mac has Bluetooth LE:
-1. Run inside `c:\Dev\PhotoTag`:
+1. Run inside `<path-to-project-root>`:
    ```powershell
    python -m http.server 8080
    ```
-2. Open **`http://localhost:8080`** in **Google Chrome** or **Microsoft Edge**.
+2. Open **`http://localhost:8080`** in Chromium based browser such as **Google Chrome**, **Microsoft Edge**, **Brave**.
 3. Wake the PhotoTag, click **1. Wake Tag & Connect BLE**, and push your widget.
 
 ---
