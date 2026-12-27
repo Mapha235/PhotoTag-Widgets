@@ -780,7 +780,7 @@ function setSelectIfValid(id, rawValue) {
 
 function loadFromUrlParams() {
   const p = new URLSearchParams(window.location.search);
-  if (!p.toString()) return;
+  if (!p.toString()) return false;
 
   if (p.has("slot")) {
     setSelectIfValid("slotIndex", p.get("slot"));
@@ -795,6 +795,15 @@ function loadFromUrlParams() {
   }
   const tplRaw = (p.get("tpl") || "").trim().toLowerCase();
   const tpl = tplRaw || "tasks";
+
+  const hasWidgetParam = [
+    "tpl", "title", "date", "theme", "foot",
+    "t1", "t2", "t3", "t4", "task1", "task2", "task3", "task4",
+    "d1", "d2", "d3", "d4", "hot1", "hot2", "hot3", "hot4",
+    "banner", "head", "sub", "mode", "qr",
+    "name", "phone", "line2", "addr", "med",
+    "pageNum", "pagePos"
+  ].some((k) => p.has(k));
 
   if (tpl === "tasks") {
     if (p.has("title")) document.getElementById("tasksTitle").value = p.get("title");
@@ -838,12 +847,13 @@ function loadFromUrlParams() {
       setIceDisplayMode("qr");
     }
     switchTemplate("qr");
-    return;
+    return hasWidgetParam;
   } else if (tpl === "test" || tpl === "photo") {
     switchTemplate("photo");
-    return;
+    return hasWidgetParam;
   }
   switchTemplate(["tasks", "status", "qr", "photo"].includes(tpl) ? tpl : "tasks");
+  return hasWidgetParam;
 }
 
 const BLUEFY_APPSTORE_URL = "https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055";
@@ -909,7 +919,12 @@ async function initApp() {
     applySlotSnapshot(appStore.slots[activeSlot], state, defaultSlotSnapshot);
     syncTabAndModeButtons();
   }
-  loadFromUrlParams();
+  const appliedFromUrl = loadFromUrlParams();
+  const saveParam = (params.get("save") || "").trim().toLowerCase();
+  const shouldSaveFromUrl = saveParam === "1" || saveParam === "true";
+  if (appliedFromUrl && shouldSaveFromUrl) {
+    await saveUploadedSlotProfile(activeSlot);
+  }
 
   updatePresetButtons();
   renderCurrentWidget();
