@@ -272,11 +272,16 @@ function renderCurrentWidget() {
   const useDither = renderActiveWidget(rawCtx, state);
   rawCtx.restore();
 
+  const slotNum = parseInt(document.getElementById("slotIndex")?.value, 10) || 1;
+  const uploadBtnSpan = document.querySelector("#uploadBtn span");
+  if (uploadBtnSpan) {
+    uploadBtnSpan.textContent = `Upload Widget to E-Ink (Slot ${slotNum})`;
+  }
+
   const showPage = !!document.getElementById("showPageIndicator")?.checked;
   const posWrap = document.getElementById("pageIndicatorPosWrap");
   if (posWrap) posWrap.style.display = showPage ? "flex" : "none";
   if (showPage) {
-    const slotNum = parseInt(document.getElementById("slotIndex")?.value, 10) || 1;
     const pos = document.getElementById("pageIndicatorPos")?.value || "bottom-right";
     drawPageIndicator(rawCtx, slotNum, pos);
   }

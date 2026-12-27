@@ -31,70 +31,6 @@
   <main>
     <!-- Left Column: Connect Card + Live 200x200 Preview & Upload Card -->
     <div class="preview-column">
-      <!-- Card 1: Preview & Slot Picker -->
-      <section class="card preview-card">
-        <div class="tag-hardware">
-          <div class="tag-hole"></div>
-          <div class="eink-bezel">
-            <canvas id="previewCanvas" width="200" height="200"></canvas>
-          </div>
-          <div class="tag-footer-hw">
-            <span>4-COLOR E-INK</span>
-            <span class="hw-btn" title="Wake PhotoTag button before connecting"></span>
-          </div>
-        </div>
-        
-        <div class="palette-stats">
-          <div class="stat-chip"><span class="swatch" style="background:#000000"></span><span id="pctBlack">0%</span>
-          </div>
-          <div class="stat-chip"><span class="swatch" style="background:#f5f5f5"></span><span id="pctWhite">0%</span>
-          </div>
-          <div class="stat-chip"><span class="swatch" style="background:#faf033"></span><span id="pctYellow">0%</span>
-          </div>
-          <div class="stat-chip"><span class="swatch" style="background:#eb1a1a"></span><span id="pctRed">0%</span>
-          </div>
-        </div>
-        
-        <label class="checkbox-inline">
-            <input type="checkbox" id="showPageIndicator" />
-            <span>Show page indicator</span>
-          </label>
-        <label id="pageIndicatorPosWrap" style="display:none; width:100%;">Page indicator position
-          <select id="pageIndicatorPos">
-            <option value="top-left">Top left</option>
-            <option value="top-right">Top right</option>
-            <option value="bottom-left">Bottom left</option>
-            <option value="bottom-right" selected>Bottom right</option>
-          </select>
-        </label>
-
-        <div class="slot-picker-wrap">
-          <div class="range-header" style="font-size:0.75rem; font-weight:600; color:var(--muted); margin-bottom:4px;">
-            <span>Target PhotoTag Slot (Saved on Upload)</span>
-          </div>
-          <div class="slot-picker-row">
-            <select id="slotIndex">
-              <option value="1">Slot 1 — Main Photo Screen</option>
-              <option value="2">Slot 2 — Secondary Card Screen</option>
-            </select>
-          </div>
-          <button type="button" id="restoreSlotBtn" class="btn-secondary"
-            title="Restore the last uploaded state for this slot" style="width:100%; margin-top: 8px;">Restore</button>
-          <button id="resetSavedDataBtn" class="btn-secondary" type="button" style="width:100%; margin-top: 8px;">Clear Saved
-                Profiles</button>
-        </div>
-
-        <div class="progress-wrap" id="progressWrap">
-          <div class="progress-track">
-            <div class="progress-bar" id="progressBar"></div>
-          </div>
-          <div class="progress-meta">
-            <span id="progressLabel">Sending packet 0/50...</span>
-            <span id="progressPct">0%</span>
-          </div>
-        </div>
-      </section>
-
       <!-- Card 2: Connect BLE + Setup Guide -->
       <section class="card connect-card">
         <details class="inline-details">
@@ -120,40 +56,61 @@
           Press the physical button on the PhotoTag to wake BLE before tapping Connect.
         </p>
         <button id="connectBtn" class="btn-connect" type="button" style="width:100%;">
-          <span>1. Wake Tag &amp; Connect BLE</span>
+          <span>Wake Tag &amp; Connect BLE</span>
         </button>
       </section>
-
-      <!-- Card 3: Upload Widget + BLE Options -->
-      <section class="card upload-card">
-        <div class="actions-stack">
-          <button id="uploadBtn" class="btn-primary" type="button">
-            <span>2. Upload Widget to E-Ink</span>
-          </button>
-          <details class="inline-details">
-            <summary>Upload &amp; BLE Transfer Options</summary>
-            <div class="details-body">
-              <label>BLE Payload Chunk Size
-                <select id="chunkSize">
-                  <option value="200">200 Bytes / pkt (50 pkts — Official Default)</option>
-                  <option value="160">160 Bytes / pkt (63 pkts — iOS MTU Safe)</option>
-                  <option value="120">120 Bytes / pkt (84 pkts — Low MTU Fallback)</option>
-                </select>
-              </label>
-              <label>GATT Write Method
-                <select id="writeMode">
-                  <option value="auto">Auto (Prefer Write Without Response)</option>
-                  <option value="noresp">Force Write Without Response (0x52)</option>
-                  <option value="resp">Force Write With Response (0x12)</option>
-                </select>
-              </label>
-              
-            </div>
-          </details>
-          <div class="actions-pair">
-            <button id="copyUrlBtn" class="btn-secondary" type="button">Copy Shortcut URL</button>
-            <button id="downloadPngBtn" class="btn-secondary" type="button">Save 200px PNG</button>
+      <!-- Card 1: Preview & Slot Picker -->
+      <section class="card preview-card">
+        <div class="tag-hardware">
+          <div class="tag-hole"></div>
+          <div class="eink-bezel">
+            <canvas id="previewCanvas" width="200" height="200"></canvas>
           </div>
+          <div class="tag-footer-hw">
+            <span>4-COLOR E-INK</span>
+            <span class="hw-btn" title="Wake PhotoTag button before connecting"></span>
+          </div>
+        </div>
+
+        <div class="palette-stats">
+          <div class="stat-chip"><span class="swatch" style="background:#000000"></span><span id="pctBlack">0%</span>
+          </div>
+          <div class="stat-chip"><span class="swatch" style="background:#f5f5f5"></span><span id="pctWhite">0%</span>
+          </div>
+          <div class="stat-chip"><span class="swatch" style="background:#faf033"></span><span id="pctYellow">0%</span>
+          </div>
+          <div class="stat-chip"><span class="swatch" style="background:#eb1a1a"></span><span id="pctRed">0%</span>
+          </div>
+        </div>
+
+        <label class="checkbox-inline">
+          <input type="checkbox" id="showPageIndicator" />
+          <span>Show Slot Indicator</span>
+        </label>
+        <label id="pageIndicatorPosWrap" style="display:none; width:100%;">Page indicator position
+          <select id="pageIndicatorPos">
+            <option value="top-left">Top left</option>
+            <option value="top-right">Top right</option>
+            <option value="bottom-left">Bottom left</option>
+            <option value="bottom-right" selected>Bottom right</option>
+          </select>
+        </label>
+
+        <div class="slot-picker-wrap">
+          <div class="range-header" style="font-size:0.75rem; font-weight:600; color:var(--muted); margin-bottom:4px;">
+            <span>Target PhotoTag Slot (Saved on Upload)</span>
+          </div>
+          <div class="slot-picker-row">
+            <select id="slotIndex">
+              <option value="1">Slot 1 — Main Photo Screen</option>
+              <option value="2">Slot 2 — Secondary Card Screen</option>
+            </select>
+          </div>
+          <button type="button" id="restoreSlotBtn" class="btn-secondary"
+            title="Restore the last uploaded state for this slot" style="width:100%; margin-top: 8px;">Restore</button>
+          <button id="resetSavedDataBtn" class="btn-secondary" type="button" style="width:100%; margin-top: 8px;">Clear
+            Saved
+            Profiles</button>
         </div>
       </section>
     </div>
@@ -485,6 +442,49 @@
           <button id="clearLogBtn" class="btn-secondary" type="button" style="align-self:flex-start;">Clear Log</button>
         </div>
       </details>
+
+      <!-- Card 3: Upload Widget + BLE Options -->
+      <section class="card upload-card">
+        <div class="actions-stack">
+          <details class="inline-details">
+            <summary>Upload &amp; BLE Transfer Options</summary>
+            <div class="details-body">
+              <label>BLE Payload Chunk Size
+                <select id="chunkSize">
+                  <option value="200">200 Bytes / pkt (50 pkts — Official Default)</option>
+                  <option value="160">160 Bytes / pkt (63 pkts — iOS MTU Safe)</option>
+                  <option value="120">120 Bytes / pkt (84 pkts — Low MTU Fallback)</option>
+                </select>
+              </label>
+              <label>GATT Write Method
+                <select id="writeMode">
+                  <option value="auto">Auto (Prefer Write Without Response)</option>
+                  <option value="noresp">Force Write Without Response (0x52)</option>
+                  <option value="resp">Force Write With Response (0x12)</option>
+                </select>
+              </label>
+
+            </div>
+          </details>
+          <div class="actions-pair">
+            <button id="copyUrlBtn" class="btn-secondary" type="button">Copy Shortcut URL</button>
+            <button id="downloadPngBtn" class="btn-secondary" type="button">Save 200px PNG</button>
+          </div>
+          <button id="uploadBtn" class="btn-primary" type="button">
+            <span>Upload Widget to E-Ink (Slot 1)</span>
+          </button>
+          <div class="progress-wrap" id="progressWrap">
+            <div class="progress-track">
+              <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <div class="progress-meta">
+              <span id="progressLabel">Sending packet 0/50...</span>
+              <span id="progressPct">0%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
     </div>
   </main>
 
