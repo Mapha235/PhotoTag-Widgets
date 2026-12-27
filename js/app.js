@@ -6,6 +6,7 @@ import { PhotoTagBleManager } from "./ble-manager.js";
 import { renderActiveWidget } from "./widgets/index.js";
 import { drawSelectionOverlay } from "./widgets/photo.js";
 import { initCanvasGestures } from "./canvas-gestures.js";
+import { encodeQRMatrix } from "./qr-encoder.js";
 import {
   loadAppState,
   saveAppState,
@@ -18,6 +19,7 @@ import {
   getPhotoRecord,
   deletePhotoRecord,
   listPhotoProfiles,
+  hasAnyPhotoRecord,
   clearAllPhotoRecords,
   loadImageFromDataUrl
 } from "./storage.js";
@@ -192,14 +194,21 @@ const bleManager = new PhotoTagBleManager({
   onStatusChange(connected, devName) {
     const pill = document.getElementById("bleStatusPill");
     const txt = document.getElementById("bleStatusText");
+    const guidePill = document.getElementById("guideBleStatusPill");
+    const guideTxt = document.getElementById("guideBleStatusText");
     const btn = document.getElementById("connectBtn");
     if (connected) {
+      const label = devName || "PhotoTag Connected";
       pill.classList.add("connected");
-      txt.textContent = devName || "PhotoTag Connected";
+      txt.textContent = label;
+      if (guidePill) guidePill.classList.add("connected");
+      if (guideTxt) guideTxt.textContent = label;
       btn.innerHTML = "<span>Connected ✓ (Tap to Reconnect)</span>";
     } else {
       pill.classList.remove("connected");
       txt.textContent = "Disconnected";
+      if (guidePill) guidePill.classList.remove("connected");
+      if (guideTxt) guideTxt.textContent = "Disconnected";
       btn.innerHTML = "<span>1. Wake Tag &amp; Connect BLE</span>";
     }
   },
@@ -797,9 +806,46 @@ function loadFromUrlParams() {
   switchTemplate(["tasks", "status", "qr", "photo"].includes(tpl) ? tpl : "tasks");
 }
 
+const BLUEFY_APPSTORE_URL = "https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055";
+
+function renderBluefyQr() {
+  const canvas = document.getElementById("bluefyQrCanvas");
+  if (!canvas) return;
+  const qr = encodeQRMatrix(BLUEFY_APPSTORE_URL);
+  if (!qr) return;
+  const ctx = canvas.getContext("2d");
+  const size = canvas.width;
+  const quiet = 2;
+  const totalModules = qr.size + quiet * 2;
+  const scale = Math.max(2, Math.floor(size / totalModules));
+  const drawSize = qr.size * scale;
+  const offset = Math.floor((size - drawSize) / 2);
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = "#000000";
+  for (let r = 0; r < qr.size; r++) {
+    for (let c = 0; c < qr.size; c++) {
+      if (qr.modules[r][c]) {
+        ctx.fillRect(offset + c * scale, offset + r * scale, scale, scale);
+      }
+    }
+  }
+}
+
 // Initialize: restore localStorage (per-slot) -> apply URL overrides -> load IndexedDB photo
 async function initApp() {
+  renderBluefyQr();
   const saved = loadAppState();
+  const hasLocalStorage = !!(saved && (saved.slots?.["1"] || saved.slots?.["2"] || saved.activeSlot));
+  const hasPhotos = await hasAnyPhotoRecord();
+
+  // Expand connection guide automatically on first-time setup (both storages empty)
+  const guideDetails = document.getElementById("connectGuideDetails");
+  if (guideDetails && !hasLocalStorage && !hasPhotos) {
+    guideDetails.open = true;
+  }
+
   if (saved) {
     if (saved.ble) applyBleSettings(saved.ble);
     if (saved.slots && typeof saved.slots === "object") {

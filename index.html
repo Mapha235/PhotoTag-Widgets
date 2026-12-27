@@ -33,19 +33,51 @@
     <div class="preview-column">
       <!-- Card 2: Connect BLE + Setup Guide -->
       <section class="card connect-card">
-        <details class="inline-details">
-          <summary>iPhone &amp; Connection Guide (Bluefy + Shortcuts)</summary>
-          <div class="details-body">
+        <details id="connectGuideDetails" class="inline-details">
+          <summary>How to Connect &amp; Device Guide</summary>
+          <div class="details-body connect-guide-body">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <strong style="color:var(--text);">Device Status:</strong>
+              <span id="guideBleStatusPill" class="pill"><span class="dot"></span> <span id="guideBleStatusText">Disconnected</span></span>
+            </div>
+
+            <h3 class="guide-section-title">How to Connect</h3>
+            <p>Turn on <strong>Bluetooth</strong> and open this page in a browser that supports <strong>Web Bluetooth Low Energy (BLE)</strong> — available in <strong>Google Chrome</strong> and <strong>Microsoft Edge</strong>. On iPhone, use <strong>Bluefy</strong> (see below).</p>
+            <ol class="guide-list">
+              <li><strong>Keep Find My Intact:</strong> Pair the PhotoTag in <strong>Apple Find My</strong> first. Never run firmware OTA updates in the official app (keep <code>P30-v0.2.1</code> unencrypted BLE).</li>
+              <li><strong>Close official app</strong> <em>(only if you have the official PhotoTag app installed)</em><strong>:</strong> Swipe it closed so it isn't holding the Bluetooth link.</li>
+              <li><strong>Wake the tag:</strong> Make sure <strong>Bluetooth is turned on</strong>, then press the physical button once (keeps BLE awake for <strong>3 minutes</strong>).</li>
+              <li><strong>Connect:</strong> Tap <strong>Wake Tag &amp; Connect BLE</strong> below and select <code>Phototag</code>.</li>
+            </ol>
             <label class="checkbox-inline ble-inline">
               <input type="checkbox" id="acceptAllBle" />
               <span>Show all BLE devices in picker</span>
             </label>
-            <p><strong>1. Keep Find My Intact:</strong> Pair the PhotoTag in <strong>Apple Find My</strong> first.
-              Never run firmware OTA updates in the official app (keep <code>P30-v0.2.1</code> unencrypted BLE).</p>
-            <p><strong>2. Web BLE on iOS:</strong> Install <strong>Bluefy – Web BLE Browser</strong> from the App
-              Store and open this page's HTTPS GitHub Pages URL.</p>
-            <p><strong>3. Apple Shortcuts URL Scheme:</strong> Pass Reminders or Calendar items dynamically via URL
-              parameters:</p>
+
+            <h3 class="guide-section-title">Device Manual (Model P30)</h3>
+            <ul class="guide-list">
+              <li><strong>1× Press:</strong> Wakes BLE (3 min) and flips offline between <strong>Slot 1</strong> and <strong>Slot 2</strong> (~12–15s E-Ink refresh).</li>
+              <li><strong>5× Rapid Press (hold on 5th):</strong> Factory reset until beep (re-pair within 3 min).</li>
+              <li><strong>Battery:</strong> CR2032 coin cell. E-Ink holds its image with zero standby power.</li>
+            </ul>
+
+            <h3 class="guide-section-title">Bluefy on iPhone (Web BLE)</h3>
+            <p>Web browsers on iOS do not support Web Bluetooth. Install <strong>Bluefy – Web BLE Browser</strong> on your iPhone by scanning the <strong>QR code</strong> or pressing the <strong>Download</strong> button, then open this page's HTTPS URL inside Bluefy and bookmark it:</p>
+            <div class="bluefy-qr-wrap">
+              <canvas id="bluefyQrCanvas" width="132" height="132" aria-label="QR code to download Bluefy on the App Store"></canvas>
+              <a class="appstore-badge" href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055" target="_blank" rel="noopener noreferrer" aria-label="Download on the App Store">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true">
+                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.59.68-1.11 1.78-.97 2.84 1.04.08 2.09-.53 2.73-1.3z"/>
+                </svg>
+                <span class="appstore-badge-text">
+                  <small>Download on the</small>
+                  <strong>App Store</strong>
+                </span>
+              </a>
+            </div>
+
+            <h3 class="guide-section-title">Apple Shortcuts URL Scheme</h3>
+            <p>Pass Reminders or Calendar items dynamically via URL parameters:</p>
             <div class="log-box" style="color:#cbd5e1; max-height:110px;">
               ?tpl=tasks&amp;title=TODAY&amp;date=DEC+26&amp;t1=Buy+milk&amp;t2=Call+Mom&amp;t3=Gym&amp;hot1=1
               ?tpl=status&amp;banner=IN+MEETING&amp;head=STANDUP&amp;sub=Room+4B&amp;foot=UNTIL+11:00&amp;theme=red

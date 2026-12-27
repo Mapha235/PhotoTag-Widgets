@@ -205,6 +205,93 @@
       overflow-wrap: anywhere;
     }
 
+    .connect-guide-body {
+      padding-left: 10px;
+    }
+
+    .guide-section-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      letter-spacing: -0.01em;
+    }
+
+    .guide-list {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      line-height: 1.4;
+    }
+
+    .bluefy-qr-wrap {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 8px 0 4px;
+    }
+
+    #bluefyQrCanvas {
+      background: #ffffff;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: block;
+      width: 112px;
+      height: 112px;
+      flex-shrink: 0;
+    }
+
+    .appstore-badge {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 112px;
+      height: 112px;
+      background: #000000;
+      color: #ffffff;
+      border: 1.5px solid #a6a6a6;
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-decoration: none;
+      text-align: center;
+      line-height: 1.1;
+      flex-shrink: 0;
+      transition: opacity 0.15s ease, border-color 0.15s ease;
+    }
+
+    .appstore-badge:hover {
+      opacity: 0.9;
+      border-color: #ffffff;
+    }
+
+    .appstore-badge-text {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .appstore-badge-text small {
+      font-size: 0.64rem;
+      font-weight: 500;
+      color: #d4d4d8;
+      letter-spacing: 0.01em;
+    }
+
+    .appstore-badge-text strong {
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
     /* Hardware Tag Mockup */
     .tag-hardware {
       background: linear-gradient(145deg, #272b36, #16181f);
