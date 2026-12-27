@@ -43,7 +43,7 @@
             <span class="hw-btn" title="Wake PhotoTag button before connecting"></span>
           </div>
         </div>
-
+        
         <div class="palette-stats">
           <div class="stat-chip"><span class="swatch" style="background:#000000"></span><span id="pctBlack">0%</span>
           </div>
@@ -54,6 +54,19 @@
           <div class="stat-chip"><span class="swatch" style="background:#eb1a1a"></span><span id="pctRed">0%</span>
           </div>
         </div>
+        
+        <label class="checkbox-inline">
+            <input type="checkbox" id="showPageIndicator" />
+            <span>Show page indicator</span>
+          </label>
+        <label id="pageIndicatorPosWrap" style="display:none; width:100%;">Page indicator position
+          <select id="pageIndicatorPos">
+            <option value="top-left">Top left</option>
+            <option value="top-right">Top right</option>
+            <option value="bottom-left">Bottom left</option>
+            <option value="bottom-right" selected>Bottom right</option>
+          </select>
+        </label>
 
         <div class="slot-picker-wrap">
           <div class="range-header" style="font-size:0.75rem; font-weight:600; color:var(--muted); margin-bottom:4px;">
@@ -275,7 +288,7 @@
                 <textarea id="qrPayload" rows="2" maxlength="130">tel:+4915100000000</textarea>
               </label>
               <label>Bottom Caption
-                <input type="text" id="qrFooter" value="CALL OWNER • THANK YOU" maxlength="30" />
+                <input type="text" id="qrFooter" value="CALL OWNER • THANK YOU" maxlength="26" />
               </label>
               <p class="hint" id="qrInfoHint">QR Encoder: Version 2 (25×25), integer pixel-aligned modules.</p>
             </div>

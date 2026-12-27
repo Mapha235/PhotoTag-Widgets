@@ -23,11 +23,14 @@ export const TEXT_FIELD_IDS = [
   "iceLine2", "iceAddress", "iceMedical", "iceTextFooter",
   // Photo
   "imgFit", "imgDither", "imgZoom", "imgRot", "imgCaption",
-  "imgSelectedEl", "imgTextPos", "imgTextStyle", "imgBgStyle", "imgTextSize"
+  "imgSelectedEl", "imgTextPos", "imgTextStyle", "imgBgStyle", "imgTextSize",
+  // Page indicator
+  "pageIndicatorPos"
 ];
 
 export const CHECK_FIELD_IDS = [
-  "t1Done", "t2Done", "t3Done", "t4Done"
+  "t1Done", "t2Done", "t3Done", "t4Done",
+  "showPageIndicator"
 ];
 
 export const PRIO_BTN_IDS = [
