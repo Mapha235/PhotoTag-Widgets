@@ -743,29 +743,41 @@ document.getElementById("copyUrlBtn").addEventListener("click", async () => {
   }
 });
 
+function setSelectIfValid(id, rawValue) {
+  const el = document.getElementById(id);
+  if (!el || rawValue === null || rawValue === undefined) return false;
+  const val = String(rawValue).trim().toLowerCase();
+  const valid = Array.from(el.options).some((opt) => opt.value.toLowerCase() === val);
+  if (!valid) return false;
+  const match = Array.from(el.options).find((opt) => opt.value.toLowerCase() === val);
+  el.value = match.value;
+  return true;
+}
+
 function loadFromUrlParams() {
   const p = new URLSearchParams(window.location.search);
   if (!p.toString()) return;
 
-  if (p.has("slot")) document.getElementById("slotIndex").value = p.get("slot");
+  if (p.has("slot")) setSelectIfValid("slotIndex", p.get("slot"));
   if (p.has("pageNum")) {
     const cb = document.getElementById("showPageIndicator");
     if (cb) cb.checked = p.get("pageNum") === "1";
   }
   if (p.has("pagePos")) {
-    const posEl = document.getElementById("pageIndicatorPos");
-    if (posEl && ["top-left", "top-right", "bottom-left", "bottom-right"].includes(p.get("pagePos"))) {
-      posEl.value = p.get("pagePos");
-    }
+    setSelectIfValid("pageIndicatorPos", p.get("pagePos"));
   }
-  const tpl = p.get("tpl") || (p.has("task1") || p.has("t1") ? "tasks" : "tasks");
+  const tplRaw = (p.get("tpl") || "").trim().toLowerCase();
+  const tpl = tplRaw || "tasks";
 
   if (tpl === "tasks") {
     if (p.has("title")) document.getElementById("tasksTitle").value = p.get("title");
     if (p.has("date")) document.getElementById("tasksDate").value = p.get("date");
-    if (p.has("theme")) document.getElementById("tasksTheme").value = p.get("theme");
+    if (p.has("theme")) setSelectIfValid("tasksTheme", p.get("theme"));
     if (p.has("foot")) document.getElementById("tasksFooter").value = p.get("foot");
-    if (p.has("t1") || p.has("task1")) {
+    const hasAnyTask = [1, 2, 3, 4].some(
+      (i) => p.has(`t${i}`) || p.has(`task${i}`) || p.has(`d${i}`) || p.has(`hot${i}`)
+    );
+    if (hasAnyTask) {
       for (let i = 1; i <= 4; i++) {
         document.getElementById(`t${i}Text`).value = p.get(`t${i}`) || p.get(`task${i}`) || "";
         document.getElementById(`t${i}Done`).checked = p.get(`d${i}`) === "1";
@@ -777,12 +789,13 @@ function loadFromUrlParams() {
     if (p.has("head")) document.getElementById("stHeadline").value = p.get("head");
     if (p.has("sub")) document.getElementById("stSub").value = p.get("sub");
     if (p.has("foot")) document.getElementById("stFooter").value = p.get("foot");
-    if (p.has("theme")) document.getElementById("stTheme").value = p.get("theme");
+    if (p.has("theme")) setSelectIfValid("stTheme", p.get("theme"));
   } else if (tpl === "qr" || tpl === "ice") {
-    const isTextMode = p.get("mode") === "text" || tpl === "ice" || p.has("phone");
+    const modeParam = (p.get("mode") || "").trim().toLowerCase();
+    const isTextMode = modeParam === "text" || (modeParam !== "qr" && (tpl === "ice" || p.has("phone")));
     if (isTextMode) {
       if (p.has("head")) document.getElementById("iceTextHeader").value = p.get("head");
-      if (p.has("theme")) document.getElementById("iceTextTheme").value = p.get("theme");
+      if (p.has("theme")) setSelectIfValid("iceTextTheme", p.get("theme"));
       if (p.has("name")) document.getElementById("iceName").value = p.get("name");
       if (p.has("phone")) document.getElementById("icePhone").value = p.get("phone");
       if (p.has("line2")) document.getElementById("iceLine2").value = p.get("line2");
@@ -794,7 +807,7 @@ function loadFromUrlParams() {
       if (p.has("head")) document.getElementById("qrHeader").value = p.get("head");
       if (p.has("qr")) document.getElementById("qrPayload").value = p.get("qr");
       if (p.has("foot")) document.getElementById("qrFooter").value = p.get("foot");
-      if (p.has("theme")) document.getElementById("qrTheme").value = p.get("theme");
+      if (p.has("theme")) setSelectIfValid("qrTheme", p.get("theme"));
       setIceDisplayMode("qr");
     }
     switchTemplate("qr");
