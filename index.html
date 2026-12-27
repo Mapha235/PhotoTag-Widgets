@@ -60,7 +60,7 @@
           </ul>
 
           <h3 class="guide-section-title">Bluefy on iPhone (Web BLE)</h3>
-          <p>Web browsers on iOS do not support Web Bluetooth. Install <strong>Bluefy – Web BLE Browser</strong> on your iPhone by scanning the <strong>QR code</strong> or pressing the <strong>Download</strong> button, then open this page's HTTPS URL inside Bluefy and bookmark <a href="https://mapha235.github.io/PhotoTag-Widgets/" target="_blank" rel="noopener noreferrer">https://mapha235.github.io/PhotoTag-Widgets/</a>:</p>
+          <p>Web browsers on iOS do not support Web Bluetooth. Install <strong>Bluefy – Web BLE Browser</strong> on your iPhone by scanning the <strong>QR code</strong> or clicking the <strong>Download</strong> button, then open this page's HTTPS URL inside Bluefy and bookmark <a href="https://mapha235.github.io/PhotoTag-Widgets/" target="_blank" rel="noopener noreferrer">https://mapha235.github.io/PhotoTag-Widgets/</a>:</p>
           <div class="bluefy-qr-wrap">
             <canvas id="bluefyQrCanvas" width="132" height="132" aria-label="QR code to download Bluefy on the App Store"></canvas>
             <a class="appstore-badge" href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055" target="_blank" rel="noopener noreferrer" aria-label="Download on the App Store">
@@ -119,34 +119,20 @@
           </div>
         </div>
 
-        <label class="checkbox-inline">
-          <input type="checkbox" id="showPageIndicator" />
-          <span>Show Slot Indicator</span>
-        </label>
-        <label id="pageIndicatorPosWrap" style="display:none; width:100%;">Page indicator position
-          <select id="pageIndicatorPos">
-            <option value="top-left">Top left</option>
-            <option value="top-right">Top right</option>
-            <option value="bottom-left">Bottom left</option>
-            <option value="bottom-right" selected>Bottom right</option>
-          </select>
-        </label>
-
         <div class="slot-picker-wrap">
           <div class="range-header" style="font-size:0.75rem; font-weight:600; color:var(--muted); margin-bottom:4px;">
-            <span>Target PhotoTag Slot (Saved on Upload)</span>
+            <span>Select Saved PhotoTag Widget (Available after your first upload)</span>
           </div>
           <div class="slot-picker-row">
-            <select id="slotIndex">
+            <select id="slotIndex" disabled>
               <option value="1">Slot 1 — Main Photo Screen</option>
               <option value="2">Slot 2 — Secondary Card Screen</option>
             </select>
           </div>
           <button type="button" id="restoreSlotBtn" class="btn-secondary"
-            title="Restore the last uploaded state for this slot" style="width:100%; margin-top: 8px;">Restore</button>
-          <button id="resetSavedDataBtn" class="btn-secondary" type="button" style="width:100%; margin-top: 8px;">Clear
-            Saved
-            Profiles</button>
+            title="Restore the last uploaded state for this slot" style="width:100%; margin-top: 8px;" disabled>Load Selected PhotoTag Widget</button>
+          <button id="resetSavedDataBtn" class="btn-secondary" type="button" style="width:100%; margin-top: 8px;" disabled>🗑️ Clear
+            Saved Profiles</button>
         </div>
       </section>
     </div>
@@ -363,6 +349,7 @@
                     title="Delete selected profile">Del</button>
                 </div>
               </div>
+              <h3 class="guide-section-title">Image Editing</h3>
               <div class="row-2">
                 <label>Crop / Fit
                   <select id="imgFit">
@@ -398,6 +385,7 @@
                 </div>
               </div>
 
+              <h3 class="guide-section-title">Text Editing</h3>
               <label>Add Text Overlay (leave blank for none)
                 <textarea id="imgCaption" rows="3" placeholder="Optional text overlay (Enter for new line)..."
                   maxlength="120"></textarea>
@@ -482,9 +470,33 @@
       <!-- Card 3: Upload Widget + BLE Options -->
       <section class="card upload-card">
         <div class="actions-stack">
-          <details class="inline-details">
-            <summary>Upload &amp; BLE Transfer Options</summary>
+          <details class="inline-details" open>
+            <summary>Upload Options</summary>
             <div class="details-body">
+              <label class="checkbox-inline">
+                <input type="checkbox" id="showPageIndicator" />
+                <span>Show Slot Indicator (Check Preview)</span>
+              </label>
+              <label id="pageIndicatorPosWrap" style="display:none; width:100%;">Page indicator position
+                <select id="pageIndicatorPos">
+                  <option value="top-left">Top left</option>
+                  <option value="top-right">Top right</option>
+                  <option value="bottom-left">Bottom left</option>
+                  <option value="bottom-right" selected>Bottom right</option>
+                </select>
+              </label>
+              <label>Target PhotoTag Slot (Upload Destination)
+                <select id="uploadSlotIndex">
+                  <option value="1">Slot 1 — Main Photo Screen</option>
+                  <option value="2">Slot 2 — Secondary Card Screen</option>
+                </select>
+              </label>
+            </div>
+          </details>
+          <details class="inline-details">
+            <summary>BLE Transfer Options (Expert)</summary>
+            <div class="details-body">
+              <p class="hint">It is recommended to leave these default values alone unless you experience transfer issues.</p>
               <label>BLE Payload Chunk Size
                 <select id="chunkSize">
                   <option value="200">200 Bytes / pkt (50 pkts — Official Default)</option>
@@ -499,7 +511,6 @@
                   <option value="resp">Force Write With Response (0x12)</option>
                 </select>
               </label>
-
             </div>
           </details>
           <div class="actions-pair">

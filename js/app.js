@@ -67,6 +67,18 @@ function saveMetaState() {
   saveAppState(appStore);
 }
 
+function updatePresetButtons() {
+  const hasSlot1 = !!appStore.slots["1"];
+  const hasSlot2 = !!appStore.slots["2"];
+  const hasAny = hasSlot1 || hasSlot2;
+  const slotSelect = document.getElementById("slotIndex");
+  const restoreBtn = document.getElementById("restoreSlotBtn");
+  const clearBtn = document.getElementById("resetSavedDataBtn");
+  if (slotSelect) slotSelect.disabled = !hasAny;
+  if (restoreBtn) restoreBtn.disabled = !appStore.slots[activeSlot];
+  if (clearBtn) clearBtn.disabled = !hasAny;
+}
+
 async function saveUploadedSlotProfile(slotKey) {
   appStore.activeSlot = slotKey;
   appStore.ble = captureBleSettings();
@@ -82,6 +94,7 @@ async function saveUploadedSlotProfile(slotKey) {
       updatedAt: Date.now()
     });
   }
+  updatePresetButtons();
 }
 
 function syncTabAndModeButtons() {
@@ -169,8 +182,9 @@ function switchActiveSlot(newSlot) {
   if (newSlot === activeSlot) return;
   activeSlot = newSlot;
   saveMetaState();
+  updatePresetButtons();
   renderCurrentWidget();
-  showToast(`Switched to Slot ${activeSlot}`);
+  showToast(`Preview profile set to Slot ${activeSlot}`);
 }
 
 function logBle(msg) {
@@ -284,10 +298,10 @@ function renderCurrentWidget() {
   const useDither = renderActiveWidget(rawCtx, state);
   rawCtx.restore();
 
-  const slotNum = parseInt(document.getElementById("slotIndex")?.value, 10) || 1;
+  const uploadSlotNum = parseInt(document.getElementById("uploadSlotIndex")?.value, 10) || 1;
   const uploadBtnSpan = document.querySelector("#uploadBtn span");
   if (uploadBtnSpan) {
-    uploadBtnSpan.textContent = `Upload Widget to E-Ink (Slot ${slotNum})`;
+    uploadBtnSpan.textContent = `Upload Widget to E-Ink (Slot ${uploadSlotNum})`;
   }
 
   const showPage = !!document.getElementById("showPageIndicator")?.checked;
@@ -295,7 +309,7 @@ function renderCurrentWidget() {
   if (posWrap) posWrap.style.display = showPage ? "flex" : "none";
   if (showPage) {
     const pos = document.getElementById("pageIndicatorPos")?.value || "bottom-right";
-    drawPageIndicator(rawCtx, slotNum, pos);
+    drawPageIndicator(rawCtx, uploadSlotNum, pos);
   }
 
   const { indices, counts } = quantizeCanvas(rawCtx, previewCtx, useDither);
@@ -595,6 +609,7 @@ document.getElementById("resetSavedDataBtn").addEventListener("click", async () 
   applySlotSnapshot(defaultSlotSnapshot, state, defaultSlotSnapshot);
   syncTabAndModeButtons();
   await refreshPhotoProfileDropdown("");
+  updatePresetButtons();
   renderCurrentWidget();
   showToast("Reset to defaults");
 });
@@ -655,7 +670,7 @@ document.getElementById("uploadBtn").addEventListener("click", async () => {
   try {
     renderCurrentWidget();
     const packedImage = pack2BitImage(state.currentIndices);
-    const slotIndex = parseInt(document.getElementById("slotIndex").value, 10) || 1;
+    const slotIndex = parseInt(document.getElementById("uploadSlotIndex").value, 10) || 1;
     const chunkSize = parseInt(document.getElementById("chunkSize").value, 10) || 200;
     const writeMode = document.getElementById("writeMode").value;
     const ok = await bleManager.uploadImage(packedImage, { slotIndex, chunkSize, writeMode });
@@ -691,7 +706,7 @@ function buildShortcutUrl() {
   const u = new URL(window.location.href.split("?")[0]);
   const p = u.searchParams;
   p.set("tpl", state.activeTemplate);
-  p.set("slot", document.getElementById("slotIndex").value);
+  p.set("slot", document.getElementById("uploadSlotIndex").value);
   const showPage = !!document.getElementById("showPageIndicator")?.checked;
   p.set("pageNum", showPage ? "1" : "0");
   if (showPage) {
@@ -761,7 +776,10 @@ function loadFromUrlParams() {
   const p = new URLSearchParams(window.location.search);
   if (!p.toString()) return;
 
-  if (p.has("slot")) setSelectIfValid("slotIndex", p.get("slot"));
+  if (p.has("slot")) {
+    setSelectIfValid("slotIndex", p.get("slot"));
+    setSelectIfValid("uploadSlotIndex", p.get("slot"));
+  }
   if (p.has("pageNum")) {
     const cb = document.getElementById("showPageIndicator");
     if (cb) cb.checked = p.get("pageNum") === "1";
@@ -881,11 +899,13 @@ async function initApp() {
   if (params.has("slot") && (params.get("slot") === "1" || params.get("slot") === "2")) {
     activeSlot = params.get("slot");
     document.getElementById("slotIndex").value = activeSlot;
+    document.getElementById("uploadSlotIndex").value = activeSlot;
     applySlotSnapshot(appStore.slots[activeSlot], state, defaultSlotSnapshot);
     syncTabAndModeButtons();
   }
   loadFromUrlParams();
 
+  updatePresetButtons();
   renderCurrentWidget();
 
   await refreshPhotoProfileDropdown(state.photoProfileId || "");
