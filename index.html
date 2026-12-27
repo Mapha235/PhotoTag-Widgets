@@ -44,7 +44,7 @@
           <ol class="guide-list">
             <li><strong>Keep Find My Intact:</strong> Pair the PhotoTag in <strong>Apple Find My</strong> first. Never run firmware OTA updates in the official app (keep <code>P30-v0.2.1</code> unencrypted BLE).</li>
             <li><strong>Close official app</strong> <em>(only if you have the official PhotoTag app installed)</em><strong>:</strong> Swipe it closed so it isn't holding the Bluetooth link.</li>
-            <li><strong>Wake the tag:</strong> Make sure <strong>Bluetooth is turned on</strong>, then press the physical button once (keeps BLE awake for <strong>3 minutes</strong>).</li>
+            <li><strong>Wake the tag:</strong> Make sure <strong>Bluetooth is turned on</strong>, then press the <strong>red</strong> physical <strong>"Contact"</strong> button once (keeps BLE awake for <strong>3 minutes</strong>).</li>
             <li><strong>Connect:</strong> Tap <strong>Wake Tag &amp; Connect BLE</strong> below and select <code>Phototag</code>.</li>
           </ol>
           <label class="checkbox-inline ble-inline">
@@ -132,7 +132,7 @@
           <button type="button" id="restoreSlotBtn" class="btn-secondary"
             title="Restore the last uploaded state for this slot" style="width:100%; margin-top: 8px;" disabled>Load Selected PhotoTag Widget</button>
           <button id="resetSavedDataBtn" class="btn-secondary" type="button" style="width:100%; margin-top: 8px;" disabled>🗑️ Clear
-            Saved Profiles</button>
+            Saved Widgets</button>
         </div>
       </section>
     </div>
@@ -337,16 +337,16 @@
               <div>
                 <div class="range-header"
                   style="font-size:0.75rem; font-weight:600; color:var(--muted); margin-bottom:4px;">
-                  <span>Saved Photo Profiles</span>
+                  <span>Saved Photo Widgets</span>
                 </div>
                 <div class="profile-bar">
                   <select id="photoProfileSelect">
-                    <option value="">— No saved profiles —</option>
+                    <option value="">— No saved widgets —</option>
                   </select>
                   <button type="button" id="savePhotoProfileBtn" class="btn-mini"
                     title="Save current photo &amp; layout as a profile">Save</button>
                   <button type="button" id="deletePhotoProfileBtn" class="btn-mini"
-                    title="Delete selected profile">Del</button>
+                    title="Delete selected profile">🗑️Del</button>
                 </div>
               </div>
               <h3 class="guide-section-title">Image Editing</h3>
@@ -457,7 +457,7 @@
                   <button type="button" id="imgTextRotLeftBtn" class="btn-mini" title="Rotate text -90°">↺ 90°</button>
                   <input type="range" id="imgTextRot" min="-180" max="180" step="1" value="0" />
                   <button type="button" id="imgTextRotRightBtn" class="btn-mini" title="Rotate text +90°">↻ 90°</button>
-                  <button type="button" id="imgTextResetRotBtn" class="btn-mini" title="Reset text rotation">0°</button>
+                  <button type="button" id="imgTextResetRotBtn" class="btn-mini" title="Reset text rotation">Reset</button>
                 </div>
               </div>
               <p class="hint">Tap Photo or Text to select it. Drag inside to move, drag a corner handle to resize, or pinch with 2 fingers (selected element only).</p>
@@ -525,10 +525,6 @@
               </label>
             </div>
           </details>
-          <div class="actions-pair">
-            <button id="copyUrlBtn" class="btn-secondary" type="button">Copy Shortcut URL</button>
-            <button id="downloadPngBtn" class="btn-secondary" type="button">Save 200px PNG</button>
-          </div>
           <button id="uploadBtn" class="btn-primary" type="button">
             <span>Upload Widget to E-Ink (Slot 1)</span>
           </button>
@@ -542,6 +538,25 @@
             </div>
           </div>
         </div>
+      </section>
+
+      <!-- Card 4: Export -->
+      <section class="card export-card">
+        <details class="inline-details">
+          <summary>Export</summary>
+          <div class="details-body">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="exportSaveParam" />
+              <span>Overwrite existing widget when importing this widget via URL</span>
+            </label>
+            <p class="hint checkbox-hint">Adds a <code>save=1</code> URL parameter</p>
+            <div class="actions-pair">
+              <button id="copyUrlBtn" class="btn-secondary" type="button">Copy Shortcut URL</button>
+              <button id="downloadPngBtn" class="btn-secondary" type="button">Save 200px PNG</button>
+            </div>
+            <p id="copyUrlHint" class="hint" style="display:none;">URL copied — paste it into a browser address bar to import this widget.</p>
+          </div>
+        </details>
       </section>
 
     </div>

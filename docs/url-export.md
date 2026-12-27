@@ -1,6 +1,6 @@
 # Exporting & Seeding Widgets via URL (`save` Parameter)
 
-PhotoTag Studio supports an **expert-only** `save` URL query parameter for pre-populating a browser's saved slot profile from a manually constructed URL. It is intentionally omitted from the UI and from **Copy Shortcut URL** (`buildShortcutUrl()`).
+PhotoTag Studio supports the `save` URL query parameter for pre-populating a browser's saved slot profile from a URL. You can include it via the **Export** card checkbox (unchecked by default) or by adding it manually to the URL.
 
 ## Syntax
 

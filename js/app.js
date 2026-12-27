@@ -131,10 +131,81 @@ async function refreshPhotoProfileDropdown(selectedId = "") {
   select.value = selectedId && profiles.some((p) => p.id === selectedId) ? selectedId : "";
 }
 
-async function loadSlotPhotoFromDb(slotKey, preferredProfileId) {
+function capturePhotoSettings() {
+  return {
+    imgFit: document.getElementById("imgFit").value,
+    imgDither: document.getElementById("imgDither").value,
+    imgZoom: document.getElementById("imgZoom").value,
+    imgRot: document.getElementById("imgRot").value,
+    imgCaption: document.getElementById("imgCaption").value,
+    imgTextPos: document.getElementById("imgTextPos").value,
+    imgTextStyle: document.getElementById("imgTextStyle").value,
+    imgBgStyle: document.getElementById("imgBgStyle").value,
+    imgTextSize: document.getElementById("imgTextSize").value,
+    imgTextRot: document.getElementById("imgTextRot").value,
+    imgOffsetX: state.imgOffsetX,
+    imgOffsetY: state.imgOffsetY,
+    imgTextX: state.imgTextX,
+    imgTextY: state.imgTextY
+  };
+}
+
+function applyPhotoSettings(s) {
+  if (!s || typeof s !== "object") return;
+  for (const k of ["imgFit", "imgDither", "imgZoom", "imgRot", "imgCaption", "imgTextPos", "imgTextStyle", "imgBgStyle", "imgTextSize", "imgTextRot"]) {
+    const el = document.getElementById(k);
+    if (el && s[k] !== undefined) el.value = s[k];
+  }
+  state.imgOffsetX = typeof s.imgOffsetX === "number" ? s.imgOffsetX : 0;
+  state.imgOffsetY = typeof s.imgOffsetY === "number" ? s.imgOffsetY : 0;
+  state.imgTextX = typeof s.imgTextX === "number" ? s.imgTextX : 100;
+  state.imgTextY = typeof s.imgTextY === "number" ? s.imgTextY : 182;
+}
+
+async function getNextPhotoProfileId() {
+  const profiles = await listPhotoProfiles();
+  let maxId = 0;
+  for (const prof of profiles) {
+    const num = Number(prof.id);
+    if (Number.isInteger(num) && num > maxId) maxId = num;
+  }
+  return String(maxId + 1);
+}
+
+async function saveCurrentPhotoProfile(nameOverride, idOverride) {
+  if (!state.uploadedImgDataUrl) return null;
+  const id = idOverride || (await getNextPhotoProfileId());
+  const name = (nameOverride || state.uploadedImgName || `Photo ${new Date().toLocaleDateString()}`).trim();
+  const ok = await putPhotoRecord({
+    id,
+    name,
+    dataUrl: state.uploadedImgDataUrl,
+    settings: capturePhotoSettings(),
+    isSlotAuto: false,
+    updatedAt: Date.now()
+  });
+  if (!ok) return null;
+  state.photoProfileId = id;
+  state.uploadedImgName = name;
+  await refreshPhotoProfileDropdown(id);
+  return { id, name };
+}
+
+async function loadSlotPhotoFromDb(slotKey, preferredProfileId, fromUrlProfile = false) {
   let rec = null;
   if (preferredProfileId) {
     rec = await getPhotoRecord(preferredProfileId);
+  }
+  if (!rec && fromUrlProfile) {
+    if (activeSlot === slotKey) {
+      state.photoProfileId = null;
+      state.uploadedImg = null;
+      state.uploadedImgDataUrl = null;
+      state.uploadedImgName = "";
+      renderCurrentWidget();
+    }
+    showToast(`Photo profile "${preferredProfileId}" does not exist on this device.`);
+    return false;
   }
   if (!rec) {
     rec = await getPhotoRecord(`slot_${slotKey}_current`);
@@ -142,14 +213,19 @@ async function loadSlotPhotoFromDb(slotKey, preferredProfileId) {
   if (rec && rec.dataUrl) {
     try {
       const img = await loadImageFromDataUrl(rec.dataUrl);
-      if (activeSlot !== slotKey) return; // slot changed while loading
+      if (activeSlot !== slotKey) return false; // slot changed while loading
       state.uploadedImg = img;
       state.uploadedImgDataUrl = rec.dataUrl;
       state.uploadedImgName = rec.name || "";
+      if (fromUrlProfile && rec.settings) {
+        applyPhotoSettings(rec.settings);
+      }
       renderCurrentWidget();
+      return true;
     } catch (_) {
       state.uploadedImg = null;
       state.uploadedImgDataUrl = null;
+      return false;
     }
   } else if (activeSlot === slotKey) {
     state.uploadedImg = null;
@@ -157,6 +233,7 @@ async function loadSlotPhotoFromDb(slotKey, preferredProfileId) {
     state.uploadedImgName = "";
     renderCurrentWidget();
   }
+  return false;
 }
 
 async function restoreActiveSlotProfile(showFeedback = false) {
@@ -500,38 +577,9 @@ document.getElementById("savePhotoProfileBtn").addEventListener("click", async (
   const name = prompt("Save photo profile as:", suggested);
   if (!name || !name.trim()) return;
 
-  const id = `prof_${Date.now()}`;
-  const settings = {
-    imgFit: document.getElementById("imgFit").value,
-    imgDither: document.getElementById("imgDither").value,
-    imgZoom: document.getElementById("imgZoom").value,
-    imgRot: document.getElementById("imgRot").value,
-    imgCaption: document.getElementById("imgCaption").value,
-    imgTextPos: document.getElementById("imgTextPos").value,
-    imgTextStyle: document.getElementById("imgTextStyle").value,
-    imgBgStyle: document.getElementById("imgBgStyle").value,
-    imgTextSize: document.getElementById("imgTextSize").value,
-    imgTextRot: document.getElementById("imgTextRot").value,
-    imgOffsetX: state.imgOffsetX,
-    imgOffsetY: state.imgOffsetY,
-    imgTextX: state.imgTextX,
-    imgTextY: state.imgTextY
-  };
-
-  const ok = await putPhotoRecord({
-    id,
-    name: name.trim(),
-    dataUrl: state.uploadedImgDataUrl,
-    settings,
-    isSlotAuto: false,
-    updatedAt: Date.now()
-  });
-
-  if (ok) {
-    state.photoProfileId = id;
-    state.uploadedImgName = name.trim();
-    await refreshPhotoProfileDropdown(id);
-    showToast(`Saved profile "${name.trim()}"`);
+  const saved = await saveCurrentPhotoProfile(name.trim());
+  if (saved) {
+    showToast(`Saved profile "${saved.name}"`);
   } else {
     showToast("Could not save profile (storage unavailable)");
   }
@@ -556,15 +604,7 @@ document.getElementById("photoProfileSelect").addEventListener("change", async (
     state.photoProfileId = id;
 
     if (rec.settings) {
-      const s = rec.settings;
-      for (const k of ["imgFit", "imgDither", "imgZoom", "imgRot", "imgCaption", "imgTextPos", "imgTextStyle", "imgBgStyle", "imgTextSize", "imgTextRot"]) {
-        const el = document.getElementById(k);
-        if (el && s[k] !== undefined) el.value = s[k];
-      }
-      state.imgOffsetX = typeof s.imgOffsetX === "number" ? s.imgOffsetX : 0;
-      state.imgOffsetY = typeof s.imgOffsetY === "number" ? s.imgOffsetY : 0;
-      state.imgTextX = typeof s.imgTextX === "number" ? s.imgTextX : 100;
-      state.imgTextY = typeof s.imgTextY === "number" ? s.imgTextY : 182;
+      applyPhotoSettings(rec.settings);
     }
 
     setPhotoSourceMode("upload");
@@ -718,6 +758,9 @@ function buildShortcutUrl() {
   if (showPage) {
     p.set("pagePos", document.getElementById("pageIndicatorPos")?.value || "bottom-right");
   }
+  if (document.getElementById("exportSaveParam")?.checked) {
+    p.set("save", "1");
+  }
 
   if (state.activeTemplate === "tasks") {
     p.set("title", document.getElementById("tasksTitle").value);
@@ -753,17 +796,30 @@ function buildShortcutUrl() {
       p.set("foot", document.getElementById("qrFooter").value);
       p.set("theme", document.getElementById("qrTheme").value);
     }
+  } else if (state.activeTemplate === "photo") {
+    if (state.photoSourceMode === "upload" && state.photoProfileId) {
+      p.set("profile", state.photoProfileId);
+    }
   }
   return u.toString();
 }
 
 document.getElementById("copyUrlBtn").addEventListener("click", async () => {
+  if (state.activeTemplate === "photo" && state.photoSourceMode === "upload" && state.uploadedImgDataUrl) {
+    const saved = await saveCurrentPhotoProfile(state.uploadedImgName, state.photoProfileId);
+    if (!saved) {
+      showToast("Could not save photo profile (storage unavailable)");
+    }
+  }
   const url = buildShortcutUrl();
+  const copyHint = document.getElementById("copyUrlHint");
   try {
     await navigator.clipboard.writeText(url);
     showToast("Shortcut URL copied to clipboard!");
+    if (copyHint) copyHint.style.display = "block";
   } catch (_) {
     prompt("Copy this Shortcut URL:", url);
+    if (copyHint) copyHint.style.display = "block";
   }
 });
 
@@ -802,7 +858,7 @@ function loadFromUrlParams() {
     "d1", "d2", "d3", "d4", "hot1", "hot2", "hot3", "hot4",
     "banner", "head", "sub", "mode", "qr",
     "name", "phone", "line2", "addr", "med",
-    "pageNum", "pagePos"
+    "profile", "pageNum", "pagePos"
   ].some((k) => p.has(k));
 
   if (tpl === "tasks") {
@@ -849,6 +905,13 @@ function loadFromUrlParams() {
     switchTemplate("qr");
     return hasWidgetParam;
   } else if (tpl === "test" || tpl === "photo") {
+    const profileId = (p.get("profile") || "").trim();
+    if (profileId) {
+      state.photoProfileId = profileId;
+      setPhotoSourceMode("upload");
+    } else if (tpl === "test") {
+      setPhotoSourceMode("calib");
+    }
     switchTemplate("photo");
     return hasWidgetParam;
   }
@@ -920,17 +983,19 @@ async function initApp() {
     syncTabAndModeButtons();
   }
   const appliedFromUrl = loadFromUrlParams();
+  const hasProfileParam = !!(params.get("profile") || "").trim();
   const saveParam = (params.get("save") || "").trim().toLowerCase();
   const shouldSaveFromUrl = saveParam === "1" || saveParam === "true";
-  if (appliedFromUrl && shouldSaveFromUrl) {
+
+  await refreshPhotoProfileDropdown(state.photoProfileId || "");
+  const profileFound = await loadSlotPhotoFromDb(activeSlot, state.photoProfileId, hasProfileParam);
+
+  if (appliedFromUrl && shouldSaveFromUrl && (!hasProfileParam || profileFound)) {
     await saveUploadedSlotProfile(activeSlot);
   }
 
   updatePresetButtons();
   renderCurrentWidget();
-
-  await refreshPhotoProfileDropdown(state.photoProfileId || "");
-  await loadSlotPhotoFromDb(activeSlot, state.photoProfileId);
 }
 
 initApp();

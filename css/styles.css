@@ -847,6 +847,10 @@
       padding-top: 18px;
     }
 
+    .checkbox-hint {
+      margin: -6px 0 0 30px;
+    }
+
     .log-box {
       background: #090b0e;
       border: 1px solid var(--border);
