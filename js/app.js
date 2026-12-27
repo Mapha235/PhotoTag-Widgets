@@ -167,6 +167,7 @@ function switchActiveSlot(newSlot) {
   if (newSlot === activeSlot) return;
   activeSlot = newSlot;
   saveMetaState();
+  renderCurrentWidget();
   showToast(`Switched to Slot ${activeSlot}`);
 }
 
@@ -243,11 +244,42 @@ function updatePreviewDragState() {
   }
 }
 
+function drawPageIndicator(ctx, slotNum, pos = "bottom-right") {
+  const label = Number(slotNum) === 2 ? "II" : "I";
+  ctx.save();
+  ctx.font = `900 11px Georgia, "Times New Roman", serif`;
+  const w = Math.max(16, Math.ceil(ctx.measureText(label).width) + 8);
+  const h = 15;
+  const x = pos.endsWith("left") ? 3 : 200 - w - 3;
+  const y = pos.startsWith("top") ? 3 : 200 - h - 3;
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = "#000000";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+
+  ctx.fillStyle = "#000000";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, x + w / 2, y + h / 2 + 0.5);
+  ctx.restore();
+}
+
 function renderCurrentWidget() {
   updatePreviewDragState();
   rawCtx.save();
   const useDither = renderActiveWidget(rawCtx, state);
   rawCtx.restore();
+
+  const showPage = !!document.getElementById("showPageIndicator")?.checked;
+  const posWrap = document.getElementById("pageIndicatorPosWrap");
+  if (posWrap) posWrap.style.display = showPage ? "flex" : "none";
+  if (showPage) {
+    const slotNum = parseInt(document.getElementById("slotIndex")?.value, 10) || 1;
+    const pos = document.getElementById("pageIndicatorPos")?.value || "bottom-right";
+    drawPageIndicator(rawCtx, slotNum, pos);
+  }
 
   const { indices, counts } = quantizeCanvas(rawCtx, previewCtx, useDither);
   state.currentIndices = indices;
@@ -643,6 +675,11 @@ function buildShortcutUrl() {
   const p = u.searchParams;
   p.set("tpl", state.activeTemplate);
   p.set("slot", document.getElementById("slotIndex").value);
+  const showPage = !!document.getElementById("showPageIndicator")?.checked;
+  p.set("pageNum", showPage ? "1" : "0");
+  if (showPage) {
+    p.set("pagePos", document.getElementById("pageIndicatorPos")?.value || "bottom-right");
+  }
 
   if (state.activeTemplate === "tasks") {
     p.set("title", document.getElementById("tasksTitle").value);
@@ -697,6 +734,16 @@ function loadFromUrlParams() {
   if (!p.toString()) return;
 
   if (p.has("slot")) document.getElementById("slotIndex").value = p.get("slot");
+  if (p.has("pageNum")) {
+    const cb = document.getElementById("showPageIndicator");
+    if (cb) cb.checked = p.get("pageNum") === "1";
+  }
+  if (p.has("pagePos")) {
+    const posEl = document.getElementById("pageIndicatorPos");
+    if (posEl && ["top-left", "top-right", "bottom-left", "bottom-right"].includes(p.get("pagePos"))) {
+      posEl.value = p.get("pagePos");
+    }
+  }
   const tpl = p.get("tpl") || (p.has("task1") || p.has("t1") ? "tasks" : "tasks");
 
   if (tpl === "tasks") {
