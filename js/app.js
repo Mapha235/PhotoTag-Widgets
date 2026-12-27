@@ -511,6 +511,7 @@ document.getElementById("savePhotoProfileBtn").addEventListener("click", async (
     imgTextStyle: document.getElementById("imgTextStyle").value,
     imgBgStyle: document.getElementById("imgBgStyle").value,
     imgTextSize: document.getElementById("imgTextSize").value,
+    imgTextRot: document.getElementById("imgTextRot").value,
     imgOffsetX: state.imgOffsetX,
     imgOffsetY: state.imgOffsetY,
     imgTextX: state.imgTextX,
@@ -556,7 +557,7 @@ document.getElementById("photoProfileSelect").addEventListener("change", async (
 
     if (rec.settings) {
       const s = rec.settings;
-      for (const k of ["imgFit", "imgDither", "imgZoom", "imgRot", "imgCaption", "imgTextPos", "imgTextStyle", "imgBgStyle", "imgTextSize"]) {
+      for (const k of ["imgFit", "imgDither", "imgZoom", "imgRot", "imgCaption", "imgTextPos", "imgTextStyle", "imgBgStyle", "imgTextSize", "imgTextRot"]) {
         const el = document.getElementById(k);
         if (el && s[k] !== undefined) el.value = s[k];
       }
@@ -614,8 +615,9 @@ document.getElementById("resetSavedDataBtn").addEventListener("click", async () 
   showToast("Reset to defaults");
 });
 
-function rotatePhotoBy(deltaDeg) {
-  const rotEl = document.getElementById("imgRot");
+function rotateRangeBy(id, deltaDeg) {
+  const rotEl = document.getElementById(id);
+  if (!rotEl) return;
   let next = (parseFloat(rotEl.value) || 0) + deltaDeg;
   while (next > 180) next -= 360;
   while (next < -180) next += 360;
@@ -623,16 +625,20 @@ function rotatePhotoBy(deltaDeg) {
   renderCurrentWidget();
 }
 
-document.getElementById("imgRotLeftBtn").addEventListener("click", () => rotatePhotoBy(-90));
-document.getElementById("imgRotRightBtn").addEventListener("click", () => rotatePhotoBy(90));
+document.getElementById("imgRotLeftBtn").addEventListener("click", () => rotateRangeBy("imgRot", -90));
+document.getElementById("imgRotRightBtn").addEventListener("click", () => rotateRangeBy("imgRot", 90));
 document.getElementById("imgResetTransformBtn").addEventListener("click", () => {
   state.imgOffsetX = 0;
   state.imgOffsetY = 0;
-  state.imgTextX = 100;
-  state.imgTextY = 182;
   document.getElementById("imgZoom").value = "1";
   document.getElementById("imgRot").value = "0";
-  document.getElementById("imgTextPos").value = "bottom";
+  renderCurrentWidget();
+});
+
+document.getElementById("imgTextRotLeftBtn").addEventListener("click", () => rotateRangeBy("imgTextRot", -90));
+document.getElementById("imgTextRotRightBtn").addEventListener("click", () => rotateRangeBy("imgTextRot", 90));
+document.getElementById("imgTextResetRotBtn").addEventListener("click", () => {
+  document.getElementById("imgTextRot").value = "0";
   renderCurrentWidget();
 });
 

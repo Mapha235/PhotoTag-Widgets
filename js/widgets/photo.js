@@ -13,23 +13,15 @@ export function drawSelectionOverlay(previewCtx, state) {
   previewCtx.lineWidth = 1.5;
   previewCtx.setLineDash([4, 3]);
 
-  if (sel === "text" && state.lastTextBox) {
-    const b = state.lastTextBox;
-    previewCtx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+  const box = sel === "text" ? state.lastTextBox : sel === "photo" ? state.lastPhotoBox : null;
+  if (box) {
+    previewCtx.translate(box.cx, box.cy);
+    previewCtx.rotate(box.rotRad || 0);
+    previewCtx.strokeRect(-box.w / 2 + 0.5, -box.h / 2 + 0.5, box.w - 1, box.h - 1);
     previewCtx.setLineDash([]);
     previewCtx.fillStyle = "#38bdf8";
-    for (const [hx, hy] of [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]]) {
-      previewCtx.fillRect(hx - 2.5, hy - 2.5, 5, 5);
-    }
-  } else if (sel === "photo" && state.lastPhotoBox) {
-    const p = state.lastPhotoBox;
-    previewCtx.translate(p.cx, p.cy);
-    previewCtx.rotate(p.rotRad);
-    previewCtx.strokeRect(-p.w / 2 + 0.5, -p.h / 2 + 0.5, p.w - 1, p.h - 1);
-    previewCtx.setLineDash([]);
-    previewCtx.fillStyle = "#38bdf8";
-    for (const [hx, hy] of [[-p.w / 2, -p.h / 2], [p.w / 2, -p.h / 2], [-p.w / 2, p.h / 2], [p.w / 2, p.h / 2]]) {
-      previewCtx.fillRect(hx - 2.5, hy - 2.5, 5, 5);
+    for (const [hx, hy] of [[-box.w / 2, -box.h / 2], [box.w / 2, -box.h / 2], [-box.w / 2, box.h / 2], [box.w / 2, box.h / 2]]) {
+      previewCtx.fillRect(hx - 3, hy - 3, 6, 6);
     }
   }
   previewCtx.restore();
@@ -95,10 +87,14 @@ export function renderCalibrationOrImage(ctx, state) {
   const textStyle = document.getElementById("imgTextStyle").value;
   const bgStyle = document.getElementById("imgBgStyle").value;
   const textSize = parseInt(document.getElementById("imgTextSize").value, 10) || 16;
+  const textRotDeg = parseFloat(document.getElementById("imgTextRot")?.value) || 0;
+  const textRotRad = (textRotDeg * Math.PI) / 180;
 
   document.getElementById("imgZoomVal").textContent = `${zoom.toFixed(2)}×`;
   document.getElementById("imgRotVal").textContent = `${Math.round(rotDeg)}°`;
   document.getElementById("imgTextSizeVal").textContent = `${textSize}px`;
+  const textRotValEl = document.getElementById("imgTextRotVal");
+  if (textRotValEl) textRotValEl.textContent = `${Math.round(textRotDeg)}°`;
 
   ctx.fillStyle = DRAW.WHITE;
   ctx.fillRect(0, 0, 200, 200);
@@ -158,6 +154,8 @@ export function renderCalibrationOrImage(ctx, state) {
         px = Math.min(px, fitText(ctx, line, 188, textSize, 9, "900"));
       }
     }
+    // Keep UI readout matched with actual rendered text size
+    document.getElementById("imgTextSizeVal").textContent = px < textSize ? `${px}px (fit)` : `${px}px`;
     ctx.font = `900 ${px}px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif`;
 
     let maxLineW = 0;
@@ -178,19 +176,21 @@ export function renderCalibrationOrImage(ctx, state) {
     }
 
     const boxW = bs.fullWidth ? 200 : Math.min(196, textW + 16);
-    const bx = bs.fullWidth ? 0 : Math.round(state.imgTextX - boxW / 2);
-    const by = Math.round(drawY - boxH / 2);
-    state.lastTextBox = { x: bx, y: by, w: boxW, h: boxH };
+    const textDrawX = bs.fullWidth && posPreset !== "custom" ? 100 : state.imgTextX;
+    state.lastTextBox = { cx: textDrawX, cy: drawY, w: boxW, h: boxH, rotRad: textRotRad };
+
+    ctx.save();
+    ctx.translate(textDrawX, drawY);
+    ctx.rotate(textRotRad);
 
     if (bs.bg) {
       ctx.fillStyle = bs.bg;
-      ctx.fillRect(bx, by, boxW, boxH);
+      ctx.fillRect(-boxW / 2, -boxH / 2, boxW, boxH);
     }
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const textDrawX = bs.fullWidth && posPreset !== "custom" ? 100 : state.imgTextX;
-    const firstLineY = drawY - totalTextH / 2 + lineH / 2 + 1;
+    const firstLineY = -totalTextH / 2 + lineH / 2 + 1;
 
     captionLines.forEach((line, i) => {
       if (!line) return;
@@ -199,11 +199,12 @@ export function renderCalibrationOrImage(ctx, state) {
         ctx.lineWidth = 3;
         ctx.lineJoin = "round";
         ctx.strokeStyle = ts.stroke;
-        ctx.strokeText(line, textDrawX, ly);
+        ctx.strokeText(line, 0, ly);
       }
       ctx.fillStyle = ts.fg;
-      ctx.fillText(line, textDrawX, ly);
+      ctx.fillText(line, 0, ly);
     });
+    ctx.restore();
   }
   return useDither;
 }

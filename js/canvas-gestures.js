@@ -1,18 +1,23 @@
 /**
- * Multi-touch pinch-to-zoom, element selection, drag-to-reposition,
- * and scroll-wheel zoom on #previewCanvas.
+ * Multi-touch pinch-to-zoom, corner-handle resize, element selection,
+ * drag-to-reposition, and scroll-wheel zoom on #previewCanvas.
  */
+
+const TEXT_MIN = 10;
+const TEXT_MAX = 64;
+const ZOOM_MIN = 0.5;
+const ZOOM_MAX = 3;
 
 export function initCanvasGestures(previewCanvas, state, onRender) {
   const activePointers = new Map();
-  let dragMode = null; // "single" | "pinch"
-  let dragTarget = "photo";
+  let dragMode = null; // "single" | "pinch" | "resize"
+  let dragTarget = "none";
   let dragStartX = 0;
   let dragStartY = 0;
   let dragStartValX = 0;
   let dragStartValY = 0;
-  let pinchStartDist = 0;
-  let pinchStartScale = 1;
+  let scaleStartDist = 1;
+  let scaleStartValue = 1;
 
   function clientToCanvas(clientX, clientY) {
     const rect = previewCanvas.getBoundingClientRect();
@@ -22,18 +27,63 @@ export function initCanvasGestures(previewCanvas, state, onRender) {
     };
   }
 
+  function toLocalCoords(px, py, box) {
+    const dx = px - box.cx;
+    const dy = py - box.cy;
+    const cos = Math.cos(-(box.rotRad || 0));
+    const sin = Math.sin(-(box.rotRad || 0));
+    return {
+      x: dx * cos - dy * sin,
+      y: dx * sin + dy * cos
+    };
+  }
+
+  function hitTestBox(px, py, box) {
+    if (!box) return false;
+    const loc = toLocalCoords(px, py, box);
+    return Math.abs(loc.x) <= box.w / 2 && Math.abs(loc.y) <= box.h / 2;
+  }
+
+  function hitTestCornerHandle(px, py, box, radius = 10) {
+    if (!box) return false;
+    const loc = toLocalCoords(px, py, box);
+    const hw = box.w / 2;
+    const hh = box.h / 2;
+    const corners = [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]];
+    return corners.some(([cx, cy]) => Math.hypot(loc.x - cx, loc.y - cy) <= radius);
+  }
+
+  function getSelectedBox(sel) {
+    if (sel === "text") return state.lastTextBox;
+    if (sel === "photo") return state.lastPhotoBox;
+    return null;
+  }
+
   function hitTestElement(cx, cy) {
-    const b = state.lastTextBox;
-    if (b && cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h) {
-      return "text";
-    }
-    return "photo";
+    if (hitTestBox(cx, cy, state.lastTextBox)) return "text";
+    if (hitTestBox(cx, cy, state.lastPhotoBox)) return "photo";
+    return "none";
   }
 
   function getPinchDistance() {
     const pts = Array.from(activePointers.values());
     if (pts.length < 2) return 0;
     return Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+  }
+
+  function getScaleValue(target) {
+    if (target === "text") return parseFloat(document.getElementById("imgTextSize").value) || 16;
+    return parseFloat(document.getElementById("imgZoom").value) || 1;
+  }
+
+  function applyScaleRatio(target, baseValue, ratio) {
+    if (target === "text") {
+      const nextSize = Math.max(TEXT_MIN, Math.min(TEXT_MAX, Math.round(baseValue * ratio)));
+      document.getElementById("imgTextSize").value = String(nextSize);
+    } else if (target === "photo") {
+      const nextZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, baseValue * ratio));
+      document.getElementById("imgZoom").value = nextZoom.toFixed(2);
+    }
   }
 
   previewCanvas.addEventListener("pointerdown", (e) => {
@@ -43,46 +93,77 @@ export function initCanvasGestures(previewCanvas, state, onRender) {
 
     if (activePointers.size === 1) {
       const pt = clientToCanvas(e.clientX, e.clientY);
+      const currentSel = document.getElementById("imgSelectedEl").value;
+      const currentBox = getSelectedBox(currentSel);
+
+      // Resize handle drag on the currently selected element's corners
+      if (currentBox && hitTestCornerHandle(pt.x, pt.y, currentBox, 10)) {
+        dragTarget = currentSel;
+        dragMode = "resize";
+        scaleStartDist = Math.hypot(pt.x - currentBox.cx, pt.y - currentBox.cy) || 1;
+        scaleStartValue = getScaleValue(currentSel);
+        return;
+      }
+
+      // Otherwise hit-test to select element and start dragging
       const hit = hitTestElement(pt.x, pt.y);
       document.getElementById("imgSelectedEl").value = hit;
       dragTarget = hit;
-      dragMode = "single";
+      dragMode = hit === "none" ? null : "single";
       dragStartX = e.clientX;
       dragStartY = e.clientY;
       if (hit === "text") {
         dragStartValX = state.imgTextX;
         dragStartValY = state.imgTextY;
-      } else {
+      } else if (hit === "photo") {
         dragStartValX = state.imgOffsetX;
         dragStartValY = state.imgOffsetY;
       }
       onRender();
     } else if (activePointers.size === 2) {
-      dragMode = "pinch";
+      // Pinch-to-zoom ONLY works for the currently selected (highlighted) element
       const sel = document.getElementById("imgSelectedEl").value;
-      dragTarget = sel === "text" && state.lastTextBox ? "text" : "photo";
-      pinchStartDist = getPinchDistance() || 1;
-      pinchStartScale = dragTarget === "text"
-        ? (parseFloat(document.getElementById("imgTextSize").value) || 16)
-        : (parseFloat(document.getElementById("imgZoom").value) || 1);
+      const box = getSelectedBox(sel);
+      if (!box) {
+        dragMode = null;
+        dragTarget = "none";
+        return;
+      }
+      dragMode = "pinch";
+      dragTarget = sel;
+      scaleStartDist = getPinchDistance() || 1;
+      scaleStartValue = getScaleValue(sel);
     }
   });
 
   previewCanvas.addEventListener("pointermove", (e) => {
-    if (!activePointers.has(e.pointerId)) return;
+    if (!previewCanvas.classList.contains("draggable")) return;
+
+    // Hover cursor feedback on desktop when not actively dragging
+    if (!activePointers.has(e.pointerId)) {
+      const pt = clientToCanvas(e.clientX, e.clientY);
+      const sel = document.getElementById("imgSelectedEl").value;
+      const box = getSelectedBox(sel);
+      previewCanvas.style.cursor = (box && hitTestCornerHandle(pt.x, pt.y, box, 10))
+        ? "nwse-resize"
+        : "";
+      return;
+    }
+
     activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (dragMode === "pinch" && activePointers.size >= 2) {
       const dist = getPinchDistance();
-      const ratio = dist / (pinchStartDist || 1);
-      if (dragTarget === "text") {
-        const nextSize = Math.max(10, Math.min(42, Math.round(pinchStartScale * ratio)));
-        document.getElementById("imgTextSize").value = String(nextSize);
-      } else {
-        const nextZoom = Math.max(0.5, Math.min(3, pinchStartScale * ratio));
-        document.getElementById("imgZoom").value = nextZoom.toFixed(2);
-      }
+      applyScaleRatio(dragTarget, scaleStartValue, dist / (scaleStartDist || 1));
       onRender();
+    } else if (dragMode === "resize" && activePointers.size === 1) {
+      const pt = clientToCanvas(e.clientX, e.clientY);
+      const box = getSelectedBox(dragTarget);
+      if (box) {
+        const curDist = Math.hypot(pt.x - box.cx, pt.y - box.cy);
+        applyScaleRatio(dragTarget, scaleStartValue, curDist / (scaleStartDist || 1));
+        onRender();
+      }
     } else if (dragMode === "single" && activePointers.size === 1) {
       const rect = previewCanvas.getBoundingClientRect();
       const dx = ((e.clientX - dragStartX) / (rect.width || 200)) * 200;
@@ -91,7 +172,7 @@ export function initCanvasGestures(previewCanvas, state, onRender) {
         state.imgTextX = Math.max(8, Math.min(192, dragStartValX + dx));
         state.imgTextY = Math.max(8, Math.min(192, dragStartValY + dy));
         document.getElementById("imgTextPos").value = "custom";
-      } else {
+      } else if (dragTarget === "photo") {
         state.imgOffsetX = dragStartValX + dx;
         state.imgOffsetY = dragStartValY + dy;
       }
@@ -106,15 +187,14 @@ export function initCanvasGestures(previewCanvas, state, onRender) {
       dragMode = null;
     } else if (activePointers.size === 1) {
       const rem = Array.from(activePointers.values())[0];
-      dragMode = "single";
-      dragStartX = rem.x;
-      dragStartY = rem.y;
-      if (dragTarget === "text") {
-        dragStartValX = state.imgTextX;
-        dragStartValY = state.imgTextY;
+      if (dragTarget === "text" || dragTarget === "photo") {
+        dragMode = "single";
+        dragStartX = rem.x;
+        dragStartY = rem.y;
+        dragStartValX = dragTarget === "text" ? state.imgTextX : state.imgOffsetX;
+        dragStartValY = dragTarget === "text" ? state.imgTextY : state.imgOffsetY;
       } else {
-        dragStartValX = state.imgOffsetX;
-        dragStartValY = state.imgOffsetY;
+        dragMode = null;
       }
     }
   }
@@ -124,16 +204,17 @@ export function initCanvasGestures(previewCanvas, state, onRender) {
 
   previewCanvas.addEventListener("wheel", (e) => {
     if (!previewCanvas.classList.contains("draggable")) return;
-    e.preventDefault();
     const sel = document.getElementById("imgSelectedEl").value;
-    if (sel === "text" && state.lastTextBox) {
+    if (!getSelectedBox(sel)) return;
+    e.preventDefault();
+    if (sel === "text") {
       const sizeEl = document.getElementById("imgTextSize");
       const cur = parseInt(sizeEl.value, 10) || 16;
-      sizeEl.value = String(Math.max(10, Math.min(42, cur + (e.deltaY < 0 ? 1 : -1))));
-    } else {
+      sizeEl.value = String(Math.max(TEXT_MIN, Math.min(TEXT_MAX, cur + (e.deltaY < 0 ? 1 : -1))));
+    } else if (sel === "photo") {
       const zoomEl = document.getElementById("imgZoom");
       const cur = parseFloat(zoomEl.value) || 1;
-      const next = Math.max(0.5, Math.min(3, cur + (e.deltaY < 0 ? 0.1 : -0.1)));
+      const next = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, cur + (e.deltaY < 0 ? 0.1 : -0.1)));
       zoomEl.value = next.toFixed(2);
     }
     onRender();
