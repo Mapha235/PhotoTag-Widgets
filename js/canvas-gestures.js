@@ -7,10 +7,11 @@ const TEXT_MIN = 10;
 const TEXT_MAX = 64;
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 3;
+const ROTATE_CURSOR = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a9 9 0 1 1-3-6.7L21 8' stroke='%23000000' stroke-width='4'/%3E%3Cpath d='M21 3v5h-5' stroke='%23000000' stroke-width='4'/%3E%3Cpath d='M21 12a9 9 0 1 1-3-6.7L21 8'/%3E%3Cpath d='M21 3v5h-5'/%3E%3C/svg%3E") 10 10, grab`;
 
 export function initCanvasGestures(previewCanvas, state, onRender) {
   const activePointers = new Map();
-  let dragMode = null; // "single" | "pinch" | "resize"
+  let dragMode = null; // "single" | "pinch" | "resize" | "rotate"
   let dragTarget = "none";
   let dragStartX = 0;
   let dragStartY = 0;
@@ -18,6 +19,8 @@ export function initCanvasGestures(previewCanvas, state, onRender) {
   let dragStartValY = 0;
   let scaleStartDist = 1;
   let scaleStartValue = 1;
+  let pinchStartAngle = 0;
+  let pinchStartRotDeg = 0;
 
   function clientToCanvas(clientX, clientY) {
     const rect = previewCanvas.getBoundingClientRect();
@@ -53,6 +56,19 @@ export function initCanvasGestures(previewCanvas, state, onRender) {
     return corners.some(([cx, cy]) => Math.hypot(loc.x - cx, loc.y - cy) <= radius);
   }
 
+  function hitTestEdgeRotate(px, py, box, margin = 12) {
+    if (!box) return false;
+    if (hitTestCornerHandle(px, py, box, 10)) return false;
+    const loc = toLocalCoords(px, py, box);
+    const hw = box.w / 2;
+    const hh = box.h / 2;
+    const isInside = Math.abs(loc.x) <= hw && Math.abs(loc.y) <= hh;
+    const distToEdge = isInside
+      ? Math.min(hw - Math.abs(loc.x), hh - Math.abs(loc.y))
+      : Math.hypot(Math.max(Math.abs(loc.x) - hw, 0), Math.max(Math.abs(loc.y) - hh, 0));
+    return distToEdge <= margin;
+  }
+
   function getSelectedBox(sel) {
     if (sel === "text") return state.lastTextBox;
     if (sel === "photo") return state.lastPhotoBox;
@@ -69,6 +85,23 @@ export function initCanvasGestures(previewCanvas, state, onRender) {
     const pts = Array.from(activePointers.values());
     if (pts.length < 2) return 0;
     return Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+  }
+
+  function getPinchAngle() {
+    const pts = Array.from(activePointers.values());
+    if (pts.length < 2) return 0;
+    return Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+  }
+
+  function wrapDeg180(deg) {
+    let d = Math.round(deg);
+    while (d > 180) d -= 360;
+    while (d < -180) d += 360;
+    return d;
+  }
+
+  function getRotEl(target) {
+    return document.getElementById(target === "text" ? "imgTextRot" : "imgRot");
   }
 
   function getScaleValue(target) {
@@ -105,6 +138,15 @@ export function initCanvasGestures(previewCanvas, state, onRender) {
         return;
       }
 
+      // Rotate drag when grabbing near any edge of the currently selected element
+      if (currentBox && hitTestEdgeRotate(pt.x, pt.y, currentBox)) {
+        dragTarget = currentSel;
+        dragMode = "rotate";
+        pinchStartAngle = Math.atan2(pt.y - currentBox.cy, pt.x - currentBox.cx);
+        pinchStartRotDeg = parseFloat(getRotEl(currentSel)?.value) || 0;
+        return;
+      }
+
       // Otherwise hit-test to select element and start dragging
       const hit = hitTestElement(pt.x, pt.y);
       document.getElementById("imgSelectedEl").value = hit;
@@ -133,6 +175,8 @@ export function initCanvasGestures(previewCanvas, state, onRender) {
       dragTarget = sel;
       scaleStartDist = getPinchDistance() || 1;
       scaleStartValue = getScaleValue(sel);
+      pinchStartAngle = getPinchAngle();
+      pinchStartRotDeg = parseFloat(getRotEl(sel)?.value) || 0;
     }
   });
 
@@ -144,9 +188,13 @@ export function initCanvasGestures(previewCanvas, state, onRender) {
       const pt = clientToCanvas(e.clientX, e.clientY);
       const sel = document.getElementById("imgSelectedEl").value;
       const box = getSelectedBox(sel);
-      previewCanvas.style.cursor = (box && hitTestCornerHandle(pt.x, pt.y, box, 10))
-        ? "nwse-resize"
-        : "";
+      if (box && hitTestCornerHandle(pt.x, pt.y, box, 10)) {
+        previewCanvas.style.cursor = "nwse-resize";
+      } else if (box && hitTestEdgeRotate(pt.x, pt.y, box)) {
+        previewCanvas.style.cursor = ROTATE_CURSOR;
+      } else {
+        previewCanvas.style.cursor = "";
+      }
       return;
     }
 
@@ -155,7 +203,22 @@ export function initCanvasGestures(previewCanvas, state, onRender) {
     if (dragMode === "pinch" && activePointers.size >= 2) {
       const dist = getPinchDistance();
       applyScaleRatio(dragTarget, scaleStartValue, dist / (scaleStartDist || 1));
+      const rotEl = getRotEl(dragTarget);
+      if (rotEl) {
+        const deltaDeg = ((getPinchAngle() - pinchStartAngle) * 180) / Math.PI;
+        rotEl.value = String(wrapDeg180(pinchStartRotDeg + deltaDeg));
+      }
       onRender();
+    } else if (dragMode === "rotate" && activePointers.size === 1) {
+      const pt = clientToCanvas(e.clientX, e.clientY);
+      const box = getSelectedBox(dragTarget);
+      const rotEl = getRotEl(dragTarget);
+      if (box && rotEl) {
+        const curAngle = Math.atan2(pt.y - box.cy, pt.x - box.cx);
+        const deltaDeg = ((curAngle - pinchStartAngle) * 180) / Math.PI;
+        rotEl.value = String(wrapDeg180(pinchStartRotDeg + deltaDeg));
+        onRender();
+      }
     } else if (dragMode === "resize" && activePointers.size === 1) {
       const pt = clientToCanvas(e.clientX, e.clientY);
       const box = getSelectedBox(dragTarget);
