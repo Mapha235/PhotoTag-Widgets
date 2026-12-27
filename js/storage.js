@@ -239,6 +239,21 @@ export async function listPhotoProfiles() {
   });
 }
 
+export async function hasAnyPhotoRecord() {
+  const db = await openDb();
+  if (!db) return false;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_PHOTOS, "readonly");
+      const req = tx.objectStore(STORE_PHOTOS).count();
+      req.onsuccess = () => resolve((req.result || 0) > 0);
+      req.onerror = () => resolve(false);
+    } catch (_) {
+      resolve(false);
+    }
+  });
+}
+
 export async function clearAllPhotoRecords() {
   const db = await openDb();
   if (!db) return false;
