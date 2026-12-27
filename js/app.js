@@ -196,6 +196,7 @@ const bleManager = new PhotoTagBleManager({
     const txt = document.getElementById("bleStatusText");
     const guidePill = document.getElementById("guideBleStatusPill");
     const guideTxt = document.getElementById("guideBleStatusText");
+    const wakeHint = document.getElementById("connectWakeHint");
     const btn = document.getElementById("connectBtn");
     if (connected) {
       const label = devName || "PhotoTag Connected";
@@ -203,12 +204,14 @@ const bleManager = new PhotoTagBleManager({
       txt.textContent = label;
       if (guidePill) guidePill.classList.add("connected");
       if (guideTxt) guideTxt.textContent = label;
+      if (wakeHint) wakeHint.style.display = "none";
       btn.innerHTML = "<span>Connected ✓ (Tap to Reconnect)</span>";
     } else {
       pill.classList.remove("connected");
       txt.textContent = "Disconnected";
       if (guidePill) guidePill.classList.remove("connected");
       if (guideTxt) guideTxt.textContent = "Disconnected";
+      if (wakeHint) wakeHint.style.display = "";
       btn.innerHTML = "<span>1. Wake Tag &amp; Connect BLE</span>";
     }
   },
