@@ -23,7 +23,7 @@ export const TEXT_FIELD_IDS = [
   "iceLine2", "iceAddress", "iceMedical", "iceTextFooter",
   // Photo
   "imgFit", "imgDither", "imgZoom", "imgRot", "imgCaption",
-  "imgSelectedEl", "imgTextPos", "imgTextStyle", "imgBgStyle", "imgTextSize",
+  "imgSelectedEl", "imgTextPos", "imgTextStyle", "imgBgStyle", "imgTextSize", "imgTextRot",
   // Page indicator
   "pageIndicatorPos"
 ];

@@ -445,10 +445,22 @@
               <label>
                 <span class="range-header"><span>Text Size</span><span id="imgTextSizeVal"
                     class="range-val">16px</span></span>
-                <input type="range" id="imgTextSize" min="10" max="42" step="1" value="16" />
+                <input type="range" id="imgTextSize" min="10" max="64" step="1" value="16" />
               </label>
-              <p class="hint">Tap Photo or Text in the preview to select it. Drag with 1 finger to move, or pinch with 2
-                fingers to zoom/resize.</p>
+              <div>
+                <div class="range-header"
+                  style="font-size:0.75rem; font-weight:600; color:var(--muted); margin-bottom:4px;">
+                  <span>Rotate Text</span>
+                  <span id="imgTextRotVal" class="range-val">0°</span>
+                </div>
+                <div class="rotate-controls">
+                  <button type="button" id="imgTextRotLeftBtn" class="btn-mini" title="Rotate text -90°">↺ 90°</button>
+                  <input type="range" id="imgTextRot" min="-180" max="180" step="1" value="0" />
+                  <button type="button" id="imgTextRotRightBtn" class="btn-mini" title="Rotate text +90°">↻ 90°</button>
+                  <button type="button" id="imgTextResetRotBtn" class="btn-mini" title="Reset text rotation">0°</button>
+                </div>
+              </div>
+              <p class="hint">Tap Photo or Text to select it. Drag inside to move, drag a corner handle to resize, or pinch with 2 fingers (selected element only).</p>
             </div>
             <p class="hint">
               The Calibration Pattern verifies all four 2-bit color indices (<code>00</code> Black, <code>01</code>
