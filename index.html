@@ -6,8 +6,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#111318" />
+  <meta name="theme-color" content="#ede4df" />
   <title>PhotoTag Studio — 4-Color E-Ink Widgets</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("phototag.theme.v1");
+        if (t === "dark" || t === "light" || t === "pastel") {
+          document.documentElement.dataset.theme = t;
+        } else {
+          document.documentElement.dataset.theme = "pastel";
+        }
+      } catch (_) {
+        document.documentElement.dataset.theme = "pastel";
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 
@@ -20,6 +34,32 @@
         <small>200×200 4-Color E-Ink • Web Bluetooth</small>
       </div>
     </div>
+    <button
+      id="themeSliderBtn"
+      class="theme-slider"
+      type="button"
+      aria-label="Theme: Cozy Pastel. Tap to switch to Dark theme."
+      title="Theme: Cozy Pastel — tap for Dark"
+    >
+      <span class="theme-slider-thumb" aria-hidden="true"></span>
+      <span class="theme-slider-icon" data-theme-icon="dark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </span>
+      <span class="theme-slider-icon" data-theme-icon="light" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+      </span>
+      <span class="theme-slider-icon" data-theme-icon="pastel" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+          <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"></path>
+        </svg>
+      </span>
+    </button>
     <div class="status-bar">
       <span id="bleStatusPill" class="pill"><span class="dot"></span> <span
           id="bleStatusText">Disconnected</span></span>
@@ -76,7 +116,7 @@
 
           <h3 class="guide-section-title">Apple Shortcuts URL Scheme</h3>
           <p>Pass Reminders or Calendar items dynamically via URL parameters:</p>
-          <div class="log-box" style="color:#cbd5e1; max-height:110px;">
+          <div class="log-box log-box-doc">
             ?tpl=tasks&amp;title=TODAY&amp;date=DEC+26&amp;t1=Buy+milk&amp;t2=Call+Mom&amp;t3=Gym&amp;hot1=1
             ?tpl=status&amp;banner=IN+MEETING&amp;head=STANDUP&amp;sub=Room+4B&amp;foot=UNTIL+11:00&amp;theme=red
             ?tpl=qr&amp;head=IF+FOUND&amp;qr=tel:+491510000000&amp;foot=CALL+OWNER</div>
@@ -88,7 +128,7 @@
     <div class="preview-column">
       <!-- Card 2: Connect BLE -->
       <section class="card connect-card">
-        <p id="connectWakeHint" class="hint" style="text-align:center; color: var(--accent-red)">
+        <p id="connectWakeHint" class="hint" style="text-align:center; color: #ef4444;">
           Press the physical button on the PhotoTag to wake Bluetooth Low Energy (BLE) before tapping Connect.
         </p>
         <button id="connectBtn" class="btn-connect" type="button" style="width:100%;">
