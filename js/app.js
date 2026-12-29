@@ -8,6 +8,9 @@ import { drawSelectionOverlay } from "./widgets/photo.js";
 import { initCanvasGestures } from "./canvas-gestures.js";
 import { encodeQRMatrix } from "./qr-encoder.js";
 import {
+  THEMES,
+  loadTheme,
+  saveTheme,
   loadAppState,
   saveAppState,
   clearAppState,
@@ -946,8 +949,47 @@ function renderBluefyQr() {
   }
 }
 
-// Initialize: restore localStorage (per-slot) -> apply URL overrides -> load IndexedDB photo
+const THEME_META = {
+  dark:   { label: "Dark",        themeColor: "#111318" },
+  light:  { label: "Light",       themeColor: "#ffffff" },
+  pastel: { label: "Cozy Pastel", themeColor: "#ede4df" }
+};
+
+function applyTheme(theme, { persist = false, announce = false } = {}) {
+  const safeTheme = THEMES.includes(theme) ? theme : "pastel";
+  document.documentElement.dataset.theme = safeTheme;
+
+  const meta = THEME_META[safeTheme];
+  const metaTag = document.querySelector('meta[name="theme-color"]');
+  if (metaTag && meta) metaTag.setAttribute("content", meta.themeColor);
+
+  const btn = document.getElementById("themeSliderBtn");
+  if (btn) {
+    const idx = THEMES.indexOf(safeTheme);
+    const nextTheme = THEMES[(idx + 1) % THEMES.length];
+    const nextLabel = THEME_META[nextTheme].label;
+    btn.setAttribute("aria-label", `Theme: ${meta.label}. Tap to switch to ${nextLabel} theme.`);
+    btn.setAttribute("title", `Theme: ${meta.label} — tap for ${nextLabel}`);
+  }
+
+  if (persist) saveTheme(safeTheme);
+  if (announce) showToast(`Theme: ${meta.label}`);
+}
+
+const themeSliderBtn = document.getElementById("themeSliderBtn");
+if (themeSliderBtn) {
+  themeSliderBtn.addEventListener("click", () => {
+    const current = THEMES.includes(document.documentElement.dataset.theme)
+      ? document.documentElement.dataset.theme
+      : "pastel";
+    const next = THEMES[(THEMES.indexOf(current) + 1) % THEMES.length];
+    applyTheme(next, { persist: true, announce: true });
+  });
+}
+
+// Initialize: restore theme -> localStorage (per-slot) -> apply URL overrides -> load IndexedDB photo
 async function initApp() {
+  applyTheme(loadTheme());
   renderBluefyQr();
   const saved = loadAppState();
   const hasLocalStorage = !!(saved && (saved.slots?.["1"] || saved.slots?.["2"] || saved.activeSlot));

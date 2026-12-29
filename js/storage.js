@@ -6,9 +6,31 @@
  */
 
 const LS_KEY = "phototag.state.v1";
+const THEME_KEY = "phototag.theme.v1";
 const DB_NAME = "phototag_studio_db";
 const DB_VERSION = 1;
 const STORE_PHOTOS = "photo_profiles";
+
+export const THEMES = ["dark", "light", "pastel"];
+
+export function loadTheme() {
+  try {
+    const t = localStorage.getItem(THEME_KEY);
+    return THEMES.includes(t) ? t : "pastel";
+  } catch (_) {
+    return "pastel";
+  }
+}
+
+export function saveTheme(theme) {
+  try {
+    if (!THEMES.includes(theme)) return false;
+    localStorage.setItem(THEME_KEY, theme);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
 
 export const TEXT_FIELD_IDS = [
   // Tasks

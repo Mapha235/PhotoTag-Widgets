@@ -99,7 +99,7 @@ Safari on iOS does not expose Web Bluetooth, so iOS uses the free **Bluefy** Web
    - Under **Upload Options** (expanded by default), choose **Target PhotoTag Slot (Upload Destination)** (`Slot 1` or `Slot 2`) and optionally enable **Show Slot Indicator** (`I` / `II`) in any corner (`Top left`, `Top right`, `Bottom left`, `Bottom right`).
    - Under the preview, **Preview Saved Profile**, **Restore**, and **Clear Saved Profiles** let you reload or clear previously uploaded slots (disabled on first-time setup until a widget is uploaded).
 5. **Optional Apple Shortcuts Automation:** Pass Reminders or Calendar events via URL query parameters and open the URL in Bluefy:
-   - **Tasks:** `?tpl=tasks&slot=1&pageNum=1&pagePos=bottom-right&title=TODAY&date=DEC+26&t1=Ship+roadmap&hot1=1&t2=Dentist+14:00&t3=Pick+up+parcel`
+   - **Tasks:** `?tpl=tasks&slot=1&pageNum=1&pagePos=bottom-right&title=TODAY&date=MAR+9&t1=Ship+roadmap&hot1=1&t2=Dentist+14:00&t3=Pick+up+parcel`
    - **Status Badge:** `?tpl=status&banner=DO+NOT+DISTURB&head=DEEP+FOCUS&sub=Heads+down&foot=BACK+15:30&theme=red`
    - **QR Code:** `?tpl=qr&mode=qr&head=IF+FOUND&qr=tel:+4915100000000&foot=CALL+OWNER&theme=red`
    - **ICE Text Card:** `?tpl=qr&mode=text&head=MEDICAL+ALERT&theme=yellow&name=JANE+DOE&phone=+49+151+00000000&med=BLOOD:+O%2B&foot=CALL+NOW`
